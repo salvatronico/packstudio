@@ -551,15 +551,15 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
 
   presentationHdri: 'park',
   presentationSurface: 'wood-oak',
-  presentationBokeh: 0.36,
+  presentationBokeh: 0.08,
   presentationEnvRotation: 25,
   presentationBgIntensity: 1.0,
   presentationExposure: 1.02,
-  presentationFocalLength: 58,
+  presentationFocalLength: 68,
   presentationLighting: 'golden-hour',
   presentationSunAngle: 38,
   presentationLightIntensity: 1.05,
-  presentationEnvShadows: true,
+  presentationEnvShadows: false,
   presentationProps: {
     'duplicate-box': false,
     'arch-blocks': false,
@@ -683,7 +683,7 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
   setPresentationHdri: (presentationHdri) => set({ presentationHdri }),
   setPresentationSurface: (presentationSurface) => set({ presentationSurface }),
   setPresentationBokeh: (blur) =>
-    set({ presentationBokeh: Math.min(0.85, Math.max(0.05, blur)) }),
+    set({ presentationBokeh: Math.min(0.65, Math.max(0, blur)) }),
   setPresentationEnvRotation: (deg) =>
     set({ presentationEnvRotation: ((deg % 360) + 360) % 360 }),
   setPresentationBgIntensity: (val) =>

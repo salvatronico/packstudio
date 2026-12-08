@@ -183,14 +183,14 @@ function BotanicalPlantProp({
         />
       </mesh>
       {/* Dark soil disc */}
-      <mesh position={[0, 0.54, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+      <mesh position={[0, 0.54, 0]} rotation={[-Math.PI / 2, 0, 0]} receiveShadow>
         <circleGeometry args={[0.24, 24]} />
         <meshStandardMaterial color="#3b3129" roughness={0.96} metalness={0} />
       </mesh>
       {/* Curved Stems & Organic Eucalyptus Leaves */}
       {stems.map((stem, sIdx) => (
         <group key={sIdx}>
-          <mesh geometry={stem.tube} castShadow>
+          <mesh geometry={stem.tube} castShadow receiveShadow>
             <meshStandardMaterial color="#4e5d43" roughness={0.85} />
           </mesh>
           {stem.leaves.map((leaf) => (
@@ -400,7 +400,7 @@ function FrostedBottleProp({
         />
       </mesh>
       {/* Brushed collar ring */}
-      <mesh position={[0, 0.99, 0]} castShadow>
+      <mesh position={[0, 0.99, 0]} castShadow receiveShadow>
         <cylinderGeometry args={[0.125, 0.125, 0.08, 32]} />
         <meshStandardMaterial
           color="#c8b08a"

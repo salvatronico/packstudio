@@ -652,7 +652,7 @@ function CameraController() {
       default: {
         const dir = new THREE.Vector3(
           -0.66,
-          isCoaster ? 0.82 : isLowProfile ? 0.62 : 0.46,
+          isCoaster ? 0.82 : isLowProfile ? 0.58 : isPres ? 0.26 : 0.46,
           -0.78
         ).normalize();
         pos.copy(look).addScaledVector(dir, dist);
@@ -1089,7 +1089,7 @@ export function StudioScene() {
     >
       {/* Single Persistent WebGL Canvas shared seamlessly between Home & Studio */}
       <Canvas
-        shadows
+        shadows="soft"
         dpr={[1, 2]}
         camera={{ position: [0, 2.7, -10.5], fov: 35, near: 0.05, far: 160 }}
         gl={{
@@ -1254,10 +1254,10 @@ export function StudioScene() {
               : 'translate-y-12 opacity-0'
           }`}
         >
-          {/* Block 1: Fold Mode & Neutral Minimalist Slider */}
+          {/* Block 1: Fold Mode & Ultra-Slim Minimalist Neutral Slider (balanced 42px) */}
           <div
             data-tour="fold-controls"
-            className={`flex items-center gap-2.5 rounded-full border border-[#3c3c44]/90 bg-[#222226]/90 py-1.5 pl-1.5 pr-3.5 backdrop-blur-md shadow-[0_10px_30px_rgba(0,0,0,0.34)] ${
+            className={`flex h-[42px] items-center gap-2 rounded-full border border-[#3c3c44]/90 bg-[#222226]/92 pl-1.5 pr-3 backdrop-blur-md shadow-[0_10px_28px_rgba(0,0,0,0.34)] ${
               isStudio ? 'pointer-events-auto' : 'pointer-events-none'
             }`}
           >
@@ -1271,7 +1271,7 @@ export function StudioScene() {
                 role="tab"
                 aria-selected={viewMode === '3d'}
                 onClick={() => animateToViewMode('3d', 1200)}
-                className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
+                className={`flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[11.5px] font-medium transition-colors ${
                   viewMode === '3d'
                     ? 'bg-[#3a3a42] text-white shadow-xs'
                     : 'text-[#9696a2] hover:text-[#ececef]'
@@ -1286,7 +1286,7 @@ export function StudioScene() {
                 role="tab"
                 aria-selected={viewMode === 'dieline'}
                 onClick={() => animateToViewMode('dieline', 1200)}
-                className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
+                className={`flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[11.5px] font-medium transition-colors ${
                   viewMode === 'dieline'
                     ? 'bg-[#3a3a42] text-white shadow-xs'
                     : 'text-[#9696a2] hover:text-[#ececef]'
@@ -1297,12 +1297,12 @@ export function StudioScene() {
               </button>
             </div>
 
-            <div className="hidden sm:flex shrink-0 items-center gap-2.5">
+            <div className="hidden sm:flex shrink-0 items-center gap-2">
               <div className="h-4 w-px bg-[#3c3c44]" />
-              <div className="relative flex h-5 w-28 md:w-36 lg:w-40 items-center">
-                <div className="pointer-events-none h-1.5 w-full overflow-hidden rounded-full bg-[#36363e] ring-1 ring-white/5">
+              <div className="relative flex h-5 w-24 md:w-28 lg:w-32 items-center">
+                <div className="pointer-events-none h-[2.5px] w-full overflow-hidden rounded-full bg-[#3e3e46]">
                   <div
-                    className="h-full rounded-full bg-[#a1a1aa]"
+                    className="h-full rounded-full bg-[#bcbcc6]"
                     style={{ width: `${foldPercent}%` }}
                   />
                 </div>
@@ -1317,16 +1317,16 @@ export function StudioScene() {
                   className="figma-fold-range absolute inset-0 h-full w-full"
                 />
               </div>
-              <span className="min-w-[44px] pr-1 text-right text-[11.5px] font-medium text-[#d4d4dc] tabular-nums">
+              <span className="min-w-[36px] text-right text-[11px] font-medium text-[#d4d4dc] tabular-nums">
                 {foldPercent}%
               </span>
             </div>
           </div>
 
-          {/* Block 2: Dieline SVG Download & Artwork Upload Workflow Dock */}
+          {/* Block 2: Dieline SVG Download & Artwork Upload Workflow Dock (matching 42px weight) */}
           <div
             data-tour="dieline-dock"
-            className={`flex items-center gap-1 rounded-full border border-[#3c3c44]/90 bg-[#222226]/90 p-1.5 backdrop-blur-md shadow-[0_10px_30px_rgba(0,0,0,0.34)] ${
+            className={`flex h-[42px] items-center gap-1.5 rounded-full border border-[#3c3c44]/90 bg-[#222226]/92 px-2 backdrop-blur-md shadow-[0_10px_28px_rgba(0,0,0,0.34)] ${
               isStudio ? 'pointer-events-auto' : 'pointer-events-none'
             }`}
           >
@@ -1334,10 +1334,10 @@ export function StudioScene() {
               type="button"
               onClick={handleDockDownloadSvg}
               title="Descargar troquel vectorial 1:1 en milímetros (Figma / Illustrator)"
-              className={`flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[11.5px] font-medium transition-colors ${
+              className={`flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[12px] font-medium transition-colors ${
                 svgFeedback === 'downloaded'
                   ? 'bg-emerald-500/18 text-emerald-300'
-                  : 'text-[#d8d8e0] hover:bg-[#35353e] hover:text-white'
+                  : 'text-[#e0e0e6] hover:bg-[#35353e] hover:text-white'
               }`}
             >
               {svgFeedback === 'downloaded' ? (
@@ -1347,7 +1347,7 @@ export function StudioScene() {
                 </>
               ) : (
                 <>
-                  <Download className="h-3.5 w-3.5 shrink-0 text-[#a1a1aa]" />
+                  <Download className="h-3.5 w-3.5 shrink-0 text-[#b4b4be]" />
                   <span>Descargar SVG</span>
                 </>
               )}
@@ -1364,10 +1364,10 @@ export function StudioScene() {
             />
 
             {uploadedTexture ? (
-              <div className="flex h-7 items-center gap-1.5 rounded-full bg-[#35353e] pl-2.5 pr-1.5 text-[11.5px] font-medium text-[#ececf0]">
+              <div className="flex h-8 items-center gap-1.5 rounded-full bg-[#35353e] pl-3 pr-1.5 text-[12px] font-medium text-[#ececf0]">
                 <ImageIcon className="h-3.5 w-3.5 shrink-0 text-[#c4c4ce]" />
                 <span
-                  className="max-w-[100px] truncate"
+                  className="max-w-[115px] truncate"
                   title={uploadedTexture.name}
                 >
                   {uploadedTexture.name}
@@ -1386,9 +1386,9 @@ export function StudioScene() {
                 type="button"
                 onClick={() => dockFileInputRef.current?.click()}
                 title="Subir imagen PNG, JPG o SVG del troquel"
-                className="flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#34343c] px-3 text-[11.5px] font-medium text-[#f0f0f4] transition-colors hover:bg-[#40404a] hover:text-white"
+                className="flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#34343c] px-3.5 text-[12px] font-medium text-[#f4f4f6] transition-colors hover:bg-[#40404a] hover:text-white"
               >
-                <Upload className="h-3.5 w-3.5 shrink-0 text-[#c4c4ce]" />
+                <Upload className="h-3.5 w-3.5 shrink-0 text-[#d0d0d8]" />
                 <span>Subir Diseño</span>
               </button>
             )}

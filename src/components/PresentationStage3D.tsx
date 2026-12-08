@@ -20,7 +20,7 @@ import { PresentationProps3D } from './PresentationProps3D';
 
 interface SurfaceTextureBundle {
   map: THREE.CanvasTexture;
-  bumpMap: THREE.CanvasTexture;
+  normalMap: THREE.CanvasTexture;
   roughnessMap: THREE.CanvasTexture;
 }
 
@@ -39,52 +39,52 @@ interface LightingPresetConfig {
 
 const LIGHTING_CONFIGS: Record<PresentationLightingId, LightingPresetConfig> = {
   noon: {
-    elevationDeg: 65,
+    elevationDeg: 62,
     sunColor: '#fffdf7',
-    sunIntensity: 1.85,
+    sunIntensity: 2.35,
     hemiSky: '#dfeeff',
     hemiGround: '#d8d2c8',
-    hemiIntensity: 0.52,
-    envMultiplier: 0.95,
-    shadowRadius: 3.0,
+    hemiIntensity: 0.36,
+    envMultiplier: 0.72,
+    shadowRadius: 2.5,
     rimColor: '#eef6ff',
-    rimIntensity: 0.45,
+    rimIntensity: 0.4,
   },
   'golden-hour': {
-    elevationDeg: 17,
-    sunColor: '#ff9e4f',
-    sunIntensity: 2.35,
+    elevationDeg: 18,
+    sunColor: '#ff9d4c',
+    sunIntensity: 2.85,
     hemiSky: '#ffd9b3',
-    hemiGround: '#7a5c44',
-    hemiIntensity: 0.38,
-    envMultiplier: 0.78,
-    shadowRadius: 2.7,
+    hemiGround: '#6e523c',
+    hemiIntensity: 0.28,
+    envMultiplier: 0.58,
+    shadowRadius: 3.1,
     rimColor: '#ffae52',
-    rimIntensity: 1.8,
+    rimIntensity: 1.65,
   },
   morning: {
-    elevationDeg: 35,
+    elevationDeg: 34,
     sunColor: '#f2f6ff',
-    sunIntensity: 1.38,
+    sunIntensity: 1.9,
     hemiSky: '#eaf2ff',
     hemiGround: '#dedbd4',
-    hemiIntensity: 0.62,
-    envMultiplier: 1.0,
-    shadowRadius: 5.0,
+    hemiIntensity: 0.46,
+    envMultiplier: 0.78,
+    shadowRadius: 3.8,
     rimColor: '#ffffff',
-    rimIntensity: 0.55,
+    rimIntensity: 0.5,
   },
   'studio-dramatic': {
-    elevationDeg: 30,
+    elevationDeg: 28,
     sunColor: '#fff6ea',
-    sunIntensity: 2.25,
+    sunIntensity: 2.75,
     hemiSky: '#7d889e',
-    hemiGround: '#202228',
-    hemiIntensity: 0.2,
-    envMultiplier: 0.42,
-    shadowRadius: 2.1,
+    hemiGround: '#1c1e24',
+    hemiIntensity: 0.16,
+    envMultiplier: 0.34,
+    shadowRadius: 2.2,
     rimColor: '#d9e7ff',
-    rimIntensity: 1.65,
+    rimIntensity: 1.55,
   },
 };
 
@@ -97,16 +97,74 @@ function seededRand(seed: number) {
   };
 }
 
+/**
+ * Computes a crisp tangent-space RGB normal map from a grayscale height canvas
+ * using a seamless 3×3 Sobel gradient kernel (wrapping at tile borders).
+ */
+function heightCanvasToNormalCanvas(
+  heightCanvas: HTMLCanvasElement,
+  strength: number
+): HTMLCanvasElement {
+  const w = heightCanvas.width;
+  const h = heightCanvas.height;
+  const srcCtx = heightCanvas.getContext('2d')!;
+  const src = srcCtx.getImageData(0, 0, w, h).data;
+
+  const outCanvas = document.createElement('canvas');
+  outCanvas.width = w;
+  outCanvas.height = h;
+  const outCtx = outCanvas.getContext('2d')!;
+  const outImg = outCtx.createImageData(w, h);
+  const dst = outImg.data;
+
+  const sample = (x: number, y: number): number => {
+    const wx = (x + w) % w;
+    const wy = (y + h) % h;
+    return src[(wy * w + wx) * 4] / 255;
+  };
+
+  for (let y = 0; y < h; y++) {
+    for (let x = 0; x < w; x++) {
+      const tl = sample(x - 1, y - 1);
+      const t = sample(x, y - 1);
+      const tr = sample(x + 1, y - 1);
+      const l = sample(x - 1, y);
+      const r = sample(x + 1, y);
+      const bl = sample(x - 1, y + 1);
+      const b = sample(x, y + 1);
+      const br = sample(x + 1, y + 1);
+
+      const dx = (tr + 2 * r + br - (tl + 2 * l + bl)) * strength;
+      const dy = (bl + 2 * b + br - (tl + 2 * t + tr)) * strength;
+      const dz = 1.0;
+      const invLen = 1 / Math.hypot(dx, dy, dz);
+
+      const idx = (y * w + x) * 4;
+      dst[idx] = Math.round((-dx * invLen * 0.5 + 0.5) * 255);
+      dst[idx + 1] = Math.round((-dy * invLen * 0.5 + 0.5) * 255);
+      dst[idx + 2] = Math.round((dz * invLen * 0.5 + 0.5) * 255);
+      dst[idx + 3] = 255;
+    }
+  }
+
+  outCtx.putImageData(outImg, 0, 0);
+  return outCanvas;
+}
+
 function finalizeSurfaceTex(
   canvas: HTMLCanvasElement,
   isColor: boolean,
-  repeat: number
+  repeat: number,
+  maxAnisotropy: number
 ): THREE.CanvasTexture {
   const tex = new THREE.CanvasTexture(canvas);
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   tex.repeat.set(repeat, repeat);
-  tex.anisotropy = 16;
+  tex.anisotropy = Math.max(1, maxAnisotropy);
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+  tex.generateMipmaps = true;
   if (isColor) {
     tex.colorSpace = THREE.SRGBColorSpace;
   }
@@ -115,11 +173,12 @@ function finalizeSurfaceTex(
 }
 
 /**
- * High-resolution 1024×1024 procedural PBR Diffuse + Bump + Roughness generators
- * for 6 architectural surfaces (zero external image URLs).
+ * High-resolution 1024×1024 procedural PBR Albedo + Sobel NormalMap + RoughnessMap generators
+ * calibrated to real-world millimeter proportion with max GPU anisotropic filtering.
  */
 function createHighResSurfaceTextures(
-  surfaceId: PresentationSurfaceId
+  surfaceId: PresentationSurfaceId,
+  maxAnisotropy: number
 ): SurfaceTextureBundle {
   const size = 1024;
   const diffCanvas = document.createElement('canvas');
@@ -179,42 +238,42 @@ function createHighResSurfaceTextures(
       const knotY = y0 + (0.25 + rand() * 0.5) * plankH;
       const hasKnot = rand() > 0.35;
 
-      // Fine high-density organic wood fibers
-      for (let i = 0; i < 110; i++) {
-        const baseY = y0 + (i / 110) * plankH;
-        const dark = rand() > 0.42;
-        const alpha = 0.045 + rand() * 0.14;
+      // Fine high-density organic wood fibers + crisp micro-pores
+      for (let i = 0; i < 165; i++) {
+        const baseY = y0 + (i / 165) * plankH;
+        const dark = rand() > 0.4;
+        const alpha = 0.055 + rand() * 0.16;
         dCtx.strokeStyle = dark
           ? isWalnut
-            ? `rgba(34, 20, 12, ${alpha * 1.15})`
-            : `rgba(82, 52, 26, ${alpha})`
+            ? `rgba(28, 16, 9, ${alpha * 1.25})`
+            : `rgba(74, 46, 22, ${alpha * 1.15})`
           : isWalnut
-            ? `rgba(148, 104, 72, ${alpha * 0.7})`
-            : `rgba(232, 198, 156, ${alpha * 0.7})`;
-        dCtx.lineWidth = 0.8 + rand() * 2.4;
+            ? `rgba(154, 110, 76, ${alpha * 0.72})`
+            : `rgba(235, 204, 164, ${alpha * 0.72})`;
+        dCtx.lineWidth = 0.65 + rand() * 1.9;
 
         bCtx.strokeStyle = dark
-          ? `rgba(52, 52, 52, ${alpha * 1.45})`
-          : `rgba(182, 182, 182, ${alpha * 0.95})`;
+          ? `rgba(38, 38, 38, ${alpha * 1.65})`
+          : `rgba(196, 196, 196, ${alpha * 1.05})`;
         bCtx.lineWidth = dCtx.lineWidth;
 
         rCtx.strokeStyle = dark
-          ? `rgba(218, 218, 218, ${alpha * 1.25})`
-          : `rgba(125, 125, 125, ${alpha * 1.05})`;
+          ? `rgba(228, 228, 228, ${alpha * 1.3})`
+          : `rgba(116, 116, 116, ${alpha * 1.1})`;
         rCtx.lineWidth = dCtx.lineWidth;
 
         dCtx.beginPath();
         bCtx.beginPath();
         rCtx.beginPath();
-        for (let x = 0; x <= size; x += 24) {
+        for (let x = 0; x <= size; x += 16) {
           const distKnot = Math.hypot(x - knotX, baseY - knotY);
           const knotPush =
             hasKnot && distKnot < 76
               ? Math.sin((1 - distKnot / 76) * Math.PI) * 9.5
               : 0;
           const wave =
-            Math.sin((x / size) * Math.PI * 2 + phase + i * 0.15) * 3.0 +
-            Math.sin((x / size) * Math.PI * 4 + i * 0.09) * 1.2 +
+            Math.sin((x / size) * Math.PI * 2 + phase + i * 0.15) * 2.8 +
+            Math.sin((x / size) * Math.PI * 4 + i * 0.09) * 1.1 +
             knotPush;
           const yy = Math.max(y0 + 2, Math.min(y0 + plankH - 2, baseY + wave));
           if (x === 0) {
@@ -232,12 +291,27 @@ function createHighResSurfaceTextures(
         rCtx.stroke();
       }
 
+      // Subtle micro-vessel wood pores along the grain (soft alpha so zero specular aliasing)
+      for (let i = 0; i < 240; i++) {
+        const px = rand() * (size - 20);
+        const py = y0 + 6 + rand() * (plankH - 12);
+        const plen = 6 + rand() * 18;
+        dCtx.fillStyle = isWalnut
+          ? 'rgba(28, 16, 9, 0.24)'
+          : 'rgba(78, 50, 26, 0.18)';
+        dCtx.fillRect(px, py, plen, 1.5);
+        bCtx.fillStyle = 'rgba(74, 74, 74, 0.28)';
+        bCtx.fillRect(px, py, plen, 1.6);
+        rCtx.fillStyle = 'rgba(225, 225, 225, 0.32)';
+        rCtx.fillRect(px, py, plen, 1.6);
+      }
+
       // Subtle dark wood knot core
       if (hasKnot) {
         const kGrad = dCtx.createRadialGradient(knotX, knotY, 2, knotX, knotY, 16);
         kGrad.addColorStop(
           0,
-          isWalnut ? 'rgba(26, 15, 9, 0.72)' : 'rgba(72, 45, 22, 0.55)'
+          isWalnut ? 'rgba(26, 15, 9, 0.76)' : 'rgba(72, 45, 22, 0.58)'
         );
         kGrad.addColorStop(1, 'rgba(0,0,0,0)');
         dCtx.fillStyle = kGrad;
@@ -248,25 +322,26 @@ function createHighResSurfaceTextures(
 
       // Chamfered plank bevel groove
       dCtx.fillStyle = isWalnut
-        ? 'rgba(20, 12, 7, 0.72)'
-        : 'rgba(54, 34, 18, 0.55)';
+        ? 'rgba(18, 10, 6, 0.82)'
+        : 'rgba(48, 30, 15, 0.66)';
       dCtx.fillRect(0, y0, size, 3.5);
       dCtx.fillStyle = isWalnut
-        ? 'rgba(155, 115, 84, 0.14)'
-        : 'rgba(240, 212, 175, 0.16)';
+        ? 'rgba(162, 120, 88, 0.18)'
+        : 'rgba(244, 218, 182, 0.2)';
       dCtx.fillRect(0, y0 + 3.5, size, 2);
 
-      bCtx.fillStyle = '#181818';
+      bCtx.fillStyle = '#303030';
       bCtx.fillRect(0, y0, size, 4.5);
 
-      rCtx.fillStyle = '#f5f5f5';
+      rCtx.fillStyle = '#f2f2f2';
       rCtx.fillRect(0, y0, size, 5);
     }
 
+    const normalCanvas = heightCanvasToNormalCanvas(bumpCanvas, 1.15);
     return {
-      map: finalizeSurfaceTex(diffCanvas, true, 0.34),
-      bumpMap: finalizeSurfaceTex(bumpCanvas, false, 0.34),
-      roughnessMap: finalizeSurfaceTex(roughCanvas, false, 0.34),
+      map: finalizeSurfaceTex(diffCanvas, true, 0.52, maxAnisotropy),
+      normalMap: finalizeSurfaceTex(normalCanvas, false, 0.52, maxAnisotropy),
+      roughnessMap: finalizeSurfaceTex(roughCanvas, false, 0.52, maxAnisotropy),
     };
   }
 
@@ -333,10 +408,11 @@ function createHighResSurfaceTextures(
     bCtx.fillStyle = 'rgba(32, 32, 32, 0.65)';
     bCtx.fillRect(0, size * 0.5, size, 3);
 
+    const normalCanvas = heightCanvasToNormalCanvas(bumpCanvas, 1.45);
     return {
-      map: finalizeSurfaceTex(diffCanvas, true, 0.34),
-      bumpMap: finalizeSurfaceTex(bumpCanvas, false, 0.34),
-      roughnessMap: finalizeSurfaceTex(roughCanvas, false, 0.34),
+      map: finalizeSurfaceTex(diffCanvas, true, 0.62, maxAnisotropy),
+      normalMap: finalizeSurfaceTex(normalCanvas, false, 0.62, maxAnisotropy),
+      roughnessMap: finalizeSurfaceTex(roughCanvas, false, 0.62, maxAnisotropy),
     };
   }
 
@@ -387,10 +463,11 @@ function createHighResSurfaceTextures(
       rCtx.fillRect(x, y, w, h);
     }
 
+    const normalCanvas = heightCanvasToNormalCanvas(bumpCanvas, 1.1);
     return {
-      map: finalizeSurfaceTex(diffCanvas, true, 0.3),
-      bumpMap: finalizeSurfaceTex(bumpCanvas, false, 0.3),
-      roughnessMap: finalizeSurfaceTex(roughCanvas, false, 0.3),
+      map: finalizeSurfaceTex(diffCanvas, true, 0.55, maxAnisotropy),
+      normalMap: finalizeSurfaceTex(normalCanvas, false, 0.55, maxAnisotropy),
+      roughnessMap: finalizeSurfaceTex(roughCanvas, false, 0.55, maxAnisotropy),
     };
   }
 
@@ -445,10 +522,11 @@ function createHighResSurfaceTextures(
       drawPoly(bCtx);
     }
 
+    const normalCanvas = heightCanvasToNormalCanvas(bumpCanvas, 1.5);
     return {
-      map: finalizeSurfaceTex(diffCanvas, true, 0.36),
-      bumpMap: finalizeSurfaceTex(bumpCanvas, false, 0.36),
-      roughnessMap: finalizeSurfaceTex(roughCanvas, false, 0.36),
+      map: finalizeSurfaceTex(diffCanvas, true, 0.62, maxAnisotropy),
+      normalMap: finalizeSurfaceTex(normalCanvas, false, 0.62, maxAnisotropy),
+      roughnessMap: finalizeSurfaceTex(roughCanvas, false, 0.62, maxAnisotropy),
     };
   }
 
@@ -471,10 +549,11 @@ function createHighResSurfaceTextures(
     bCtx.fillRect(x, y, r, r);
   }
 
+  const normalCanvas = heightCanvasToNormalCanvas(bumpCanvas, 0.9);
   return {
-    map: finalizeSurfaceTex(diffCanvas, true, 0.35),
-    bumpMap: finalizeSurfaceTex(bumpCanvas, false, 0.35),
-    roughnessMap: finalizeSurfaceTex(roughCanvas, false, 0.35),
+    map: finalizeSurfaceTex(diffCanvas, true, 0.55, maxAnisotropy),
+    normalMap: finalizeSurfaceTex(normalCanvas, false, 0.55, maxAnisotropy),
+    roughnessMap: finalizeSurfaceTex(roughCanvas, false, 0.55, maxAnisotropy),
   };
 }
 
@@ -749,27 +828,51 @@ function BeveledPhysicalTable({
   const materialTuning = useMemo(() => {
     switch (surfaceId) {
       case 'wood-oak':
-        return { bumpScale: 0.013, roughness: 0.68, envMapIntensity: 0.42 };
+        return {
+          normalScale: new THREE.Vector2(0.45, 0.45),
+          roughness: 0.78,
+          envMapIntensity: 0.36,
+        };
       case 'wood-walnut':
-        return { bumpScale: 0.014, roughness: 0.58, envMapIntensity: 0.5 };
+        return {
+          normalScale: new THREE.Vector2(0.5, 0.5),
+          roughness: 0.7,
+          envMapIntensity: 0.42,
+        };
       case 'concrete-raw':
-        return { bumpScale: 0.016, roughness: 0.92, envMapIntensity: 0.28 };
+        return {
+          normalScale: new THREE.Vector2(0.65, 0.65),
+          roughness: 0.94,
+          envMapIntensity: 0.24,
+        };
       case 'travertine':
-        return { bumpScale: 0.009, roughness: 0.56, envMapIntensity: 0.46 };
+        return {
+          normalScale: new THREE.Vector2(0.48, 0.48),
+          roughness: 0.64,
+          envMapIntensity: 0.4,
+        };
       case 'terrazzo':
-        return { bumpScale: 0.006, roughness: 0.48, envMapIntensity: 0.52 };
+        return {
+          normalScale: new THREE.Vector2(0.32, 0.32),
+          roughness: 0.54,
+          envMapIntensity: 0.46,
+        };
       case 'studio-matte':
       default:
-        return { bumpScale: 0.003, roughness: 0.88, envMapIntensity: 0.3 };
+        return {
+          normalScale: new THREE.Vector2(0.2, 0.2),
+          roughness: 0.9,
+          envMapIntensity: 0.26,
+        };
     }
   }, [surfaceId]);
 
   return (
-    <mesh geometry={geometry} receiveShadow castShadow>
+    <mesh geometry={geometry} receiveShadow>
       <meshStandardMaterial
         map={textures.map}
-        bumpMap={textures.bumpMap}
-        bumpScale={materialTuning.bumpScale}
+        normalMap={textures.normalMap}
+        normalScale={materialTuning.normalScale}
         roughnessMap={textures.roughnessMap}
         roughness={materialTuning.roughness}
         metalness={0}
@@ -806,8 +909,15 @@ export function PresentationStage3D() {
   const presentationEnvShadows = usePackagingStore(
     (s) => s.presentationEnvShadows
   );
+  const presentationProps = usePackagingStore((s) => s.presentationProps);
 
-  const { scene } = useThree();
+  const { scene, gl } = useThree();
+  const dirLightRef = useRef<THREE.DirectionalLight>(null);
+
+  const maxAnisotropy = useMemo(
+    () => Math.min(16, gl.capabilities.getMaxAnisotropy()),
+    [gl]
+  );
 
   // Disable Studio distance fog while in Presentation Mode so the 360° HDRI renders crisp,
   // and cleanly reset HDRI background properties when exiting Presentation Mode.
@@ -824,14 +934,14 @@ export function PresentationStage3D() {
   const lightCfg = LIGHTING_CONFIGS[presentationLighting];
 
   const surfaceTextures = useMemo(
-    () => createHighResSurfaceTextures(presentationSurface),
-    [presentationSurface]
+    () => createHighResSurfaceTextures(presentationSurface, maxAnisotropy),
+    [presentationSurface, maxAnisotropy]
   );
 
   useEffect(() => {
     return () => {
       surfaceTextures.map.dispose();
-      surfaceTextures.bumpMap.dispose();
+      surfaceTextures.normalMap.dispose();
       surfaceTextures.roughnessMap.dispose();
     };
   }, [surfaceTextures]);
@@ -839,11 +949,11 @@ export function PresentationStage3D() {
   const sunPos = useMemo<[number, number, number]>(() => {
     const az = THREE.MathUtils.degToRad(presentationSunAngle);
     const el = THREE.MathUtils.degToRad(lightCfg.elevationDeg);
-    const dist = 11.5;
+    const dist = 10.5;
     const horiz = Math.cos(el) * dist;
     return [
       Math.sin(az) * horiz,
-      Math.max(1.8, Math.sin(el) * dist),
+      Math.max(1.6, Math.sin(el) * dist),
       -Math.cos(az) * horiz,
     ];
   }, [presentationSunAngle, lightCfg.elevationDeg]);
@@ -853,15 +963,42 @@ export function PresentationStage3D() {
     [presentationEnvRotation]
   );
 
-  // Proportion table width/depth cleanly to active packaging so beveled edges stay visible & props fit comfortably
+  const hasActiveProps = useMemo(
+    () => Object.values(presentationProps).some(Boolean),
+    [presentationProps]
+  );
+
+  // Calibrate shadow camera frustum tightly to the active packaging + props so 2048×2048 shadow map has maximum sharpness
+  const shadowExtent = useMemo(() => {
+    const bw = dimensions.width * MM_TO_UNITS;
+    const bh = dimensions.height * MM_TO_UNITS;
+    const bd = dimensions.depth * MM_TO_UNITS;
+    const maxSpan = Math.max(bw, bh, bd);
+    return Math.min(5.6, Math.max(1.8, maxSpan * 1.9 + (hasActiveProps ? 1.85 : 0.95)));
+  }, [dimensions.width, dimensions.height, dimensions.depth, hasActiveProps]);
+
+  useEffect(() => {
+    const light = dirLightRef.current;
+    if (!light) return;
+    light.shadow.camera.left = -shadowExtent;
+    light.shadow.camera.right = shadowExtent;
+    light.shadow.camera.top = shadowExtent;
+    light.shadow.camera.bottom = -shadowExtent;
+    light.shadow.camera.near = 0.5;
+    light.shadow.camera.far = 26;
+    light.shadow.camera.updateProjectionMatrix();
+    light.shadow.needsUpdate = true;
+  }, [shadowExtent, sunPos, presentationLighting]);
+
+  // Grounded tabletop proportions so the beveled edge sits close to the 360° background (no distant floating island)
   const tableSize = useMemo(() => {
     const bw = dimensions.width * MM_TO_UNITS;
     const bd = dimensions.depth * MM_TO_UNITS;
-    const minW = presentationSurface === 'studio-matte' ? 11.5 : 8.2;
-    const minD = presentationSurface === 'studio-matte' ? 9.5 : 5.6;
+    const minW = presentationSurface === 'studio-matte' ? 9.6 : 7.0;
+    const minD = presentationSurface === 'studio-matte' ? 7.2 : 3.6;
     return {
-      width: Math.max(minW, bw * 4.4 + 4.0),
-      depth: Math.max(minD, bd * 3.8 + 3.0),
+      width: Math.max(minW, bw * 4.0 + 3.2),
+      depth: Math.max(minD, bd * 2.8 + 2.0),
     };
   }, [dimensions.width, dimensions.depth, presentationSurface]);
 
@@ -878,9 +1015,8 @@ export function PresentationStage3D() {
     />
   );
 
-  // Map perceptual Bokeh slider (0.05..0.85) onto Three.js equirectangular mip sweet spot
-  // so 35% produces creamy DSLR f/1.8 bokeh with clearly recognizable trees, buildings, & lights
-  const perceptualBlur = presentationBokeh * 0.28;
+  // Direct crisp 360° HDRI mapping (0.00 = razor sharp, 0.08 default = natural crisp photographic DOF, up to 0.65)
+  const perceptualBlur = presentationBokeh * 0.3;
 
   return (
     <group name="presentation-stage-root">
@@ -891,19 +1027,20 @@ export function PresentationStage3D() {
         />
 
         <directionalLight
+          ref={dirLightRef}
           position={sunPos}
           intensity={scaledSun}
           color={lightCfg.sunColor}
           castShadow
           shadow-mapSize={[2048, 2048]}
-          shadow-camera-near={1}
-          shadow-camera-far={38}
-          shadow-camera-left={-9.5}
-          shadow-camera-right={9.5}
-          shadow-camera-top={9.5}
-          shadow-camera-bottom={-9.5}
-          shadow-bias={-0.00025}
-          shadow-normalBias={0.02}
+          shadow-camera-near={0.5}
+          shadow-camera-far={26}
+          shadow-camera-left={-shadowExtent}
+          shadow-camera-right={shadowExtent}
+          shadow-camera-top={shadowExtent}
+          shadow-camera-bottom={-shadowExtent}
+          shadow-bias={-0.00015}
+          shadow-normalBias={0.007}
           shadow-radius={lightCfg.shadowRadius}
         />
 
@@ -934,16 +1071,16 @@ export function PresentationStage3D() {
         {/* 6 Collision-Free Parametric Decorative 3D Props */}
         <PresentationProps3D />
 
-        {/* Dense Photographic Contact Shadows grounding hero packaging + all active props */}
+        {/* Subtle Contact Shadows grounding the immediate base of hero packaging + props without overpowering real directional cast shadows */}
         <ContactShadows
           position={[0, 0.0012, 0]}
-          opacity={presentationLighting === 'studio-dramatic' ? 0.66 : 0.48}
-          scale={Math.max(12, tableSize.width * 1.15)}
-          blur={presentationLighting === 'noon' ? 1.85 : 2.35}
-          far={4.4}
+          opacity={presentationLighting === 'studio-dramatic' ? 0.48 : 0.36}
+          scale={Math.max(8, tableSize.width * 1.05)}
+          blur={presentationLighting === 'noon' ? 1.65 : 2.1}
+          far={2.6}
           resolution={512}
           color={
-            presentationLighting === 'golden-hour' ? '#2a1b10' : '#151922'
+            presentationLighting === 'golden-hour' ? '#26170d' : '#141820'
           }
         />
 

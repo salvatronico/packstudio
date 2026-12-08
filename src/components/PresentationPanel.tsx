@@ -909,8 +909,8 @@ export function PresentationPanel() {
                     </div>
                     <input
                       type="range"
-                      min={5}
-                      max={85}
+                      min={0}
+                      max={65}
                       step={1}
                       value={Math.round(presentationBokeh * 100)}
                       onChange={(e) =>

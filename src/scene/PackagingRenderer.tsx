@@ -126,6 +126,22 @@ export function PackagingRenderer({ isLightBg }: { isLightBg: boolean }) {
     const texSet = getCardboardTextures(material);
     const isSatin = finish === 'satin';
 
+    // Maximize GPU anisotropic filtering on all paperboard maps for razor-sharp oblique detail
+    const allMaps = [
+      texSet.exterior.map,
+      texSet.exterior.bumpMap,
+      texSet.exterior.roughnessMap,
+      texSet.interior.map,
+      texSet.interior.bumpMap,
+      texSet.interior.roughnessMap,
+    ];
+    for (const tex of allMaps) {
+      if (tex.anisotropy !== maxAnisotropy) {
+        tex.anisotropy = maxAnisotropy;
+        tex.needsUpdate = true;
+      }
+    }
+
     const exteriorMat = new THREE.MeshStandardMaterial({
       color: '#ffffff',
       map: exteriorOverlayTex ?? texSet.exterior.map,
@@ -156,7 +172,7 @@ export function PackagingRenderer({ isLightBg }: { isLightBg: boolean }) {
     });
 
     return [exteriorMat, interiorMat, edgeMat];
-  }, [material, finish, exteriorOverlayTex]);
+  }, [material, finish, exteriorOverlayTex, maxAnisotropy]);
 
   useEffect(() => {
     return () => boardMaterials.forEach((m) => m.dispose());
