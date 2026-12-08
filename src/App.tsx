@@ -1,4 +1,5 @@
 import { useEffect } from 'react';
+import { AlertCircle, X } from 'lucide-react';
 import { TopBar } from './components/TopBar';
 import { LeftPanel } from './components/LeftPanel';
 import { RightInspector } from './components/RightInspector';
@@ -12,6 +13,10 @@ import { useAuthStore } from './store/useAuthStore';
 export function App() {
   const appScreen = usePackagingStore((s) => s.appScreen);
   const initAuth = useAuthStore((s) => s.initAuth);
+  const oauthErrorBanner = useAuthStore((s) => s.oauthErrorBanner);
+  const dismissOAuthErrorBanner = useAuthStore(
+    (s) => s.dismissOAuthErrorBanner
+  );
   const isStudio = appScreen === 'studio';
 
   useEffect(() => {
@@ -64,6 +69,32 @@ export function App() {
 
       {/* Minimalist Google OAuth Login Modal */}
       <AuthModal />
+
+      {/* Visible OAuth Error Toast/Alert Banner (never silently swallows OAuth errors) */}
+      {oauthErrorBanner && (
+        <div
+          role="alert"
+          className="fixed top-4 left-1/2 z-[95] flex w-[min(92vw,440px)] -translate-x-1/2 items-start gap-2.5 rounded-xl border border-red-500/40 bg-[#221c1e]/96 px-3.5 py-3 text-left text-[#fde8e8] shadow-[0_16px_40px_rgba(0,0,0,0.45)] backdrop-blur-md"
+        >
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
+          <div className="min-w-0 flex-1">
+            <p className="text-[12px] font-semibold text-white">
+              {oauthErrorBanner.title}
+            </p>
+            <p className="mt-0.5 break-words text-[11px] leading-snug text-red-200/90">
+              {oauthErrorBanner.message}
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={dismissOAuthErrorBanner}
+            aria-label="Cerrar alerta"
+            className="flex h-6 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-red-200/70 transition-colors hover:bg-red-500/20 hover:text-white"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

@@ -26,6 +26,11 @@ export interface UserProfile {
   preferences?: CloudUserPreferences;
 }
 
+export interface OAuthErrorBanner {
+  title: string;
+  message: string;
+}
+
 interface DbPresetRow {
   id: string;
   user_id: string;
@@ -84,10 +89,87 @@ function buildFallbackProfile(user: User): UserProfile {
   };
 }
 
+/**
+ * Extracts any OAuth error parameters from either query string (?error=...)
+ * or URL hash (#error=...) before anything modifies window.location.
+ */
+function extractOAuthUrlError(): {
+  error: string;
+  errorCode: string | null;
+  errorDescription: string | null;
+} | null {
+  try {
+    const searchParams = new URLSearchParams(window.location.search);
+    const hashRaw = window.location.hash.startsWith('#')
+      ? window.location.hash.slice(1)
+      : window.location.hash;
+    const hashParams = new URLSearchParams(hashRaw);
+
+    const error = searchParams.get('error') || hashParams.get('error');
+    const errorDescription =
+      searchParams.get('error_description') ||
+      hashParams.get('error_description');
+    const errorCode =
+      searchParams.get('error_code') || hashParams.get('error_code');
+
+    if (!error && !errorDescription) return null;
+    return {
+      error: error || 'oauth_error',
+      errorCode,
+      errorDescription,
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Removes OAuth callback params (?code=, ?error=, #access_token=, etc.) cleanly
+ * from the browser URL bar using history.replaceState without reloading the page.
+ */
+function cleanOAuthParamsFromUrl() {
+  try {
+    const url = new URL(window.location.href);
+    const oauthQueryKeys = [
+      'code',
+      'state',
+      'error',
+      'error_code',
+      'error_description',
+    ];
+    let mutated = false;
+    for (const key of oauthQueryKeys) {
+      if (url.searchParams.has(key)) {
+        url.searchParams.delete(key);
+        mutated = true;
+      }
+    }
+
+    const hashRaw = url.hash.startsWith('#') ? url.hash.slice(1) : url.hash;
+    if (
+      hashRaw &&
+      /(?:^|&)(?:access_token|refresh_token|provider_token|expires_in|token_type|error|error_description)=/.test(
+        hashRaw
+      )
+    ) {
+      url.hash = '';
+      mutated = true;
+    }
+
+    if (mutated) {
+      const nextUrl = `${url.pathname}${url.search}${url.hash}`;
+      window.history.replaceState(window.history.state, document.title, nextUrl);
+    }
+  } catch {
+    // Ignore history API restrictions
+  }
+}
+
 let isHydratingFromCloud = false;
 let prefSyncTimerId: number | null = null;
 let authInitialized = false;
-let activeSyncUserId: string | null = null;
+let hydratedUserId: string | null = null;
+let hydratingUserId: string | null = null;
 
 interface AuthState {
   user: User | null;
@@ -96,9 +178,11 @@ interface AuthState {
   syncStatus: SyncStatus;
   authModalOpen: boolean;
   authError: string | null;
+  oauthErrorBanner: OAuthErrorBanner | null;
 
   openAuthModal: () => void;
   closeAuthModal: () => void;
+  dismissOAuthErrorBanner: () => void;
   initAuth: () => void;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
@@ -114,89 +198,135 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   syncStatus: 'idle',
   authModalOpen: false,
   authError: null,
+  oauthErrorBanner: null,
 
   openAuthModal: () => set({ authModalOpen: true, authError: null }),
   closeAuthModal: () => set({ authModalOpen: false, authError: null }),
+  dismissOAuthErrorBanner: () => set({ oauthErrorBanner: null }),
 
   initAuth: () => {
+    // StrictMode-safe module singleton guard: runs exactly once per page load
     if (authInitialized) return;
     authInitialized = true;
+
+    // 1. Inspect URL for ?error= or #error= BEFORE anything touches window.location
+    const urlError = extractOAuthUrlError();
+    if (urlError) {
+      console.error('[PackStudio Auth] OAuth callback error:', urlError);
+      const readableMessage = urlError.errorDescription
+        ? urlError.errorDescription.replace(/\+/g, ' ')
+        : `Error de autenticación (${urlError.error}).`;
+      set({
+        oauthErrorBanner: {
+          title: 'No se pudo completar el inicio de sesión con Google',
+          message: readableMessage,
+        },
+        authError: readableMessage,
+      });
+      cleanOAuthParamsFromUrl();
+    }
 
     if (!isSupabaseConfigured || !supabase) {
       set({ isLoading: false, syncStatus: 'idle' });
       return;
     }
 
-    const hydrateUserSession = async (user: User) => {
-      // Avoid redundant concurrent hydrations for the same user
-      if (activeSyncUserId === user.id && get().syncStatus === 'syncing') {
-        return;
-      }
-      activeSyncUserId = user.id;
-      isHydratingFromCloud = true;
-
-      const fallbackProfile = buildFallbackProfile(user);
-      set({
-        user,
-        profile: get().profile?.id === user.id ? get().profile : fallbackProfile,
-        isLoading: false,
-        syncStatus: 'syncing',
-        authModalOpen: false,
-      });
-
-      // If returning from Google OAuth started inside Studio, enter Studio directly
+    const consumeStudioReturnFlag = () => {
       try {
-        if (window.sessionStorage.getItem(RETURN_TO_STUDIO_SESSION_KEY) === 'true') {
+        if (
+          window.sessionStorage.getItem(RETURN_TO_STUDIO_SESSION_KEY) === 'true'
+        ) {
           window.sessionStorage.removeItem(RETURN_TO_STUDIO_SESSION_KEY);
           usePackagingStore.getState().jumpToStudioDirect();
         }
       } catch {
         // Ignore sessionStorage restrictions
       }
+    };
+
+    const hydrateUserSession = async (user: User) => {
+      // Immediately surface authenticated session using user_metadata so UI never blocks
+      const fallbackProfile = buildFallbackProfile(user);
+      set((s) => ({
+        user,
+        profile: s.profile?.id === user.id ? s.profile : fallbackProfile,
+        isLoading: false,
+        authModalOpen: false,
+        oauthErrorBanner: null,
+      }));
+
+      // If returning from OAuth started in Studio, enter Studio immediately
+      consumeStudioReturnFlag();
+
+      // Skip redundant concurrent or already-completed hydration for the same user
+      if (hydratingUserId === user.id || hydratedUserId === user.id) {
+        return;
+      }
+
+      hydratingUserId = user.id;
+      isHydratingFromCloud = true;
+      set({ syncStatus: 'syncing' });
 
       try {
-        // 1. Fetch profile & cloud preferences
-        const { data: profileRow } = await supabase!
-          .from('profiles')
-          .select('id, email, full_name, avatar_url, plan, preferences')
-          .eq('id', user.id)
-          .maybeSingle();
+        // 1. Fetch profile & cloud preferences (never blocks login if trigger hasn't inserted row yet)
+        try {
+          const { data: profileRow, error: profileErr } = await supabase!
+            .from('profiles')
+            .select('id, email, full_name, avatar_url, plan, preferences')
+            .eq('id', user.id)
+            .maybeSingle();
 
-        const mergedProfile: UserProfile = {
-          id: user.id,
-          email: (profileRow?.email as string | undefined) || fallbackProfile.email,
-          fullName:
-            (profileRow?.full_name as string | undefined) ||
-            fallbackProfile.fullName,
-          avatarUrl:
-            (profileRow?.avatar_url as string | undefined) ||
-            fallbackProfile.avatarUrl,
-          plan: (profileRow?.plan as string | undefined) || 'Free',
-          preferences:
-            (profileRow?.preferences as CloudUserPreferences | undefined) ??
-            undefined,
-        };
+          if (profileErr) {
+            console.warn(
+              '[PackStudio Auth] Could not read profiles row (using Google metadata):',
+              profileErr.message
+            );
+          }
 
-        set({ profile: mergedProfile });
+          const mergedProfile: UserProfile = {
+            id: user.id,
+            email:
+              (profileRow?.email as string | undefined) || fallbackProfile.email,
+            fullName:
+              (profileRow?.full_name as string | undefined) ||
+              fallbackProfile.fullName,
+            avatarUrl:
+              (profileRow?.avatar_url as string | undefined) ||
+              fallbackProfile.avatarUrl,
+            plan: (profileRow?.plan as string | undefined) || 'Free',
+            preferences:
+              (profileRow?.preferences as CloudUserPreferences | undefined) ??
+              undefined,
+          };
 
-        if (mergedProfile.preferences) {
-          usePackagingStore
-            .getState()
-            .applyCloudPreferences(mergedProfile.preferences);
+          set({ profile: mergedProfile });
+
+          if (mergedProfile.preferences) {
+            usePackagingStore
+              .getState()
+              .applyCloudPreferences(mergedProfile.preferences);
+          }
+        } catch (profileException) {
+          console.warn(
+            '[PackStudio Auth] Profile fetch exception (fallback to Google metadata):',
+            profileException
+          );
         }
 
         // 2. Fetch existing cloud presets
         const { data: presetRows, error: fetchErr } = await supabase!
           .from('user_presets')
-          .select('id, user_id, name, format_id, dimensions, material, finish, created_at')
+          .select(
+            'id, user_id, name, format_id, dimensions, material, finish, created_at'
+          )
           .eq('user_id', user.id)
           .order('created_at', { ascending: false });
 
         if (fetchErr) throw fetchErr;
 
-        let cloudPresets: CustomPreset[] = ((presetRows ?? []) as DbPresetRow[]).map(
-          mapRowToPreset
-        );
+        let cloudPresets: CustomPreset[] = (
+          (presetRows ?? []) as DbPresetRow[]
+        ).map(mapRowToPreset);
 
         // 3. Automatic Guest -> Account migration (deduplicated)
         const localPresets = readLocalCustomPresets();
@@ -224,23 +354,27 @@ export const useAuthStore = create<AuthState>((set, get) => ({
               );
 
             if (!insertErr && insertedRows) {
-              const migrated = (insertedRows as DbPresetRow[]).map(mapRowToPreset);
+              const migrated = (insertedRows as DbPresetRow[]).map(
+                mapRowToPreset
+              );
               cloudPresets = [...migrated, ...cloudPresets].sort(
                 (a, b) => b.createdAt - a.createdAt
               );
               clearLocalCustomPresets();
             }
           } else {
-            // All local presets already existed in cloud; safe to clear local queue
             clearLocalCustomPresets();
           }
         }
 
         usePackagingStore.getState().setCustomPresetsFromCloud(cloudPresets);
+        hydratedUserId = user.id;
         set({ syncStatus: 'synced' });
-      } catch {
+      } catch (err) {
+        console.error('[PackStudio Auth] Cloud sync error:', err);
         set({ syncStatus: 'error' });
       } finally {
+        hydratingUserId = null;
         window.setTimeout(() => {
           isHydratingFromCloud = false;
         }, 120);
@@ -281,32 +415,33 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
     });
 
-    // Initial session check
-    void supabase.auth
-      .getSession()
-      .then(({ data }) => {
-        const sessionUser = data.session?.user ?? null;
-        if (sessionUser) {
-          void hydrateUserSession(sessionUser);
-        } else {
-          set({ user: null, profile: null, isLoading: false, syncStatus: 'idle' });
-        }
-      })
-      .catch(() => {
-        set({ isLoading: false, syncStatus: 'error' });
-      });
-
-    // Listen for auth state changes (OAuth callback, token refresh, sign out)
+    // 2. Subscribe to auth state changes FIRST (deferring DB queries out of GoTrue lock)
     supabase.auth.onAuthStateChange((event, session) => {
       const sessionUser = session?.user ?? null;
+
       if (sessionUser) {
         if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
-          void hydrateUserSession(sessionUser);
+          // Set immediate user/fallback profile synchronously, then hydrate DB outside lock
+          const fallbackProfile = buildFallbackProfile(sessionUser);
+          set((s) => ({
+            user: sessionUser,
+            profile:
+              s.profile?.id === sessionUser.id ? s.profile : fallbackProfile,
+            isLoading: false,
+            authModalOpen: false,
+          }));
+          window.setTimeout(() => {
+            void hydrateUserSession(sessionUser);
+          }, 0);
         } else {
-          set({ user: sessionUser });
+          set({ user: sessionUser, isLoading: false });
         }
-      } else {
-        activeSyncUserId = null;
+        return;
+      }
+
+      if (event === 'SIGNED_OUT') {
+        hydratedUserId = null;
+        hydratingUserId = null;
         if (prefSyncTimerId !== null) {
           window.clearTimeout(prefSyncTimerId);
           prefSyncTimerId = null;
@@ -317,13 +452,91 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           isLoading: false,
           syncStatus: 'idle',
         });
-        if (event === 'SIGNED_OUT') {
-          usePackagingStore
-            .getState()
-            .setCustomPresetsFromCloud(readLocalCustomPresets());
-        }
+        usePackagingStore
+          .getState()
+          .setCustomPresetsFromCloud(readLocalCustomPresets());
       }
     });
+
+    // 3. Complete PKCE ?code= exchange / session restoration BEFORE cleaning URL params
+    const initialSearchParams = new URLSearchParams(window.location.search);
+    const oauthCode = initialSearchParams.get('code');
+
+    const bootstrapSession = async () => {
+      try {
+        // getSession() awaits Supabase's internal detectSessionInUrl PKCE exchange
+        const { data, error } = await supabase!.auth.getSession();
+
+        if (error) {
+          console.error('[PackStudio Auth] getSession error:', error);
+          set({
+            isLoading: false,
+            syncStatus: 'error',
+            oauthErrorBanner: {
+              title: 'Error al validar la sesión',
+              message: error.message,
+            },
+          });
+          cleanOAuthParamsFromUrl();
+          return;
+        }
+
+        let sessionUser = data.session?.user ?? null;
+
+        // Fallback: if ?code= is present and detectSessionInUrl did not exchange it yet, exchange explicitly
+        if (!sessionUser && oauthCode) {
+          const { data: exchanged, error: exchangeError } =
+            await supabase!.auth.exchangeCodeForSession(oauthCode);
+          if (exchangeError) {
+            console.error(
+              '[PackStudio Auth] PKCE exchangeCodeForSession error:',
+              exchangeError
+            );
+            set({
+              isLoading: false,
+              syncStatus: 'error',
+              oauthErrorBanner: {
+                title: 'No se pudo completar el inicio de sesión con Google',
+                message: exchangeError.message,
+              },
+            });
+            cleanOAuthParamsFromUrl();
+            return;
+          }
+          sessionUser = exchanged.session?.user ?? null;
+        }
+
+        if (sessionUser) {
+          await hydrateUserSession(sessionUser);
+        } else {
+          set({
+            user: null,
+            profile: null,
+            isLoading: false,
+            syncStatus: 'idle',
+          });
+        }
+
+        // Only clean ?code= / OAuth hash AFTER Supabase has finished exchanging & persisting session
+        cleanOAuthParamsFromUrl();
+      } catch (err) {
+        console.error('[PackStudio Auth] Session bootstrap exception:', err);
+        set({
+          isLoading: false,
+          syncStatus: 'error',
+          oauthErrorBanner: {
+            title: 'Error inesperado al iniciar sesión',
+            message:
+              err instanceof Error
+                ? err.message
+                : 'Intenta iniciar sesión nuevamente.',
+          },
+        });
+        cleanOAuthParamsFromUrl();
+      }
+    };
+
+    void bootstrapSession();
   },
 
   signInWithGoogle: async () => {
@@ -335,7 +548,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       return;
     }
 
-    set({ authError: null });
+    set({ authError: null, oauthErrorBanner: null });
 
     // Preserve Studio return intent across the OAuth redirect
     try {
@@ -359,7 +572,14 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     });
 
     if (error) {
-      set({ authError: error.message });
+      console.error('[PackStudio Auth] signInWithOAuth error:', error);
+      set({
+        authError: error.message,
+        oauthErrorBanner: {
+          title: 'Error al conectar con Google',
+          message: error.message,
+        },
+      });
     }
   },
 
@@ -368,7 +588,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       window.clearTimeout(prefSyncTimerId);
       prefSyncTimerId = null;
     }
-    activeSyncUserId = null;
+    hydratedUserId = null;
+    hydratingUserId = null;
 
     if (supabase) {
       await supabase.auth.signOut();
@@ -411,7 +632,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           .replaceCustomPresetId(preset.id, data.id as string);
       }
       set({ syncStatus: 'synced' });
-    } catch {
+    } catch (err) {
+      console.error('[PackStudio Auth] syncCreatePreset error:', err);
       set({ syncStatus: 'error' });
     }
   },
@@ -419,7 +641,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   syncDeletePreset: async (presetId) => {
     const user = get().user;
     if (!user || !supabase) return;
-    // Skip remote delete if it's an unsaved temporary local ID
     if (presetId.startsWith('custom-')) return;
 
     set({ syncStatus: 'syncing' });
@@ -432,7 +653,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       if (error) throw error;
       set({ syncStatus: 'synced' });
-    } catch {
+    } catch (err) {
+      console.error('[PackStudio Auth] syncDeletePreset error:', err);
       set({ syncStatus: 'error' });
     }
   },
@@ -480,7 +702,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           syncStatus: 'synced',
           profile: s.profile ? { ...s.profile, preferences } : s.profile,
         }));
-      } catch {
+      } catch (err) {
+        console.error('[PackStudio Auth] schedulePreferencesSync error:', err);
         set({ syncStatus: 'error' });
       }
     }, 1500);
