@@ -2,8 +2,11 @@ import { useMemo, useState } from 'react';
 import {
   Bookmark,
   Check,
+  Cloud,
   Grid3X3,
   Layers,
+  PanelLeftClose,
+  PanelLeftOpen,
   RotateCcw,
   Ruler,
   Save,
@@ -19,6 +22,7 @@ import {
   type PackagingFormatId,
   type PresetCategory,
 } from '../store/usePackagingStore';
+import { useAuthStore } from '../store/useAuthStore';
 import {
   getPackagingFormat,
   PACKAGING_FORMATS,
@@ -228,6 +232,7 @@ function ToggleSwitch({
 
 export function LeftPanel() {
   const leftTab = usePackagingStore((s) => s.leftTab);
+  const leftPanelCollapsed = usePackagingStore((s) => s.leftPanelCollapsed);
   const formatId = usePackagingStore((s) => s.formatId);
   const dimensions = usePackagingStore((s) => s.dimensions);
   const activePresetId = usePackagingStore((s) => s.activePresetId);
@@ -236,6 +241,9 @@ export function LeftPanel() {
   const showDimensionGuides = usePackagingStore((s) => s.showDimensionGuides);
 
   const setLeftTab = usePackagingStore((s) => s.setLeftTab);
+  const setLeftPanelCollapsed = usePackagingStore(
+    (s) => s.setLeftPanelCollapsed
+  );
   const setFormat = usePackagingStore((s) => s.setFormat);
   const setDimension = usePackagingStore((s) => s.setDimension);
   const applyPreset = usePackagingStore((s) => s.applyPreset);
@@ -247,6 +255,8 @@ export function LeftPanel() {
     (s) => s.setShowDimensionGuides
   );
   const resetFormatDefaults = usePackagingStore((s) => s.resetFormatDefaults);
+  const authUser = useAuthStore((s) => s.user);
+  const openAuthModal = useAuthStore((s) => s.openAuthModal);
 
   // Presets tab filter & search state
   const [activeFilter, setActiveFilter] = useState<FilterPill>('Todos');
@@ -296,41 +306,104 @@ export function LeftPanel() {
   };
 
   return (
-    <aside className="flex h-full w-[240px] shrink-0 flex-col border-r border-[#383838] bg-[#252525]">
-      {/* Tab Switcher: Presets (Biblioteca) vs Crear propio (Constructor) */}
-      <div className="flex h-10 shrink-0 items-center border-b border-[#383838] px-2">
-        <button
-          type="button"
-          onClick={() => setLeftTab('presets')}
-          className={`relative flex flex-1 items-center justify-center gap-1.5 h-full text-[11px] font-medium transition-colors ${
-            leftTab === 'presets'
-              ? 'text-[#ffffff]'
-              : 'text-[#8e8e8e] hover:text-[#cccccc]'
-          }`}
-        >
-          <Layers className="h-3.5 w-3.5" />
-          <span>Presets</span>
-          {leftTab === 'presets' && (
-            <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-t bg-[#0d99ff]" />
-          )}
-        </button>
+    <aside
+      data-tour="left-panel"
+      className={`flex h-full shrink-0 flex-col overflow-hidden border-r border-[#383838] bg-[#252525] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        leftPanelCollapsed ? 'w-[44px]' : 'w-[240px]'
+      }`}
+    >
+      {leftPanelCollapsed ? (
+        /* Collapsed Minimalist Figma Icon Rail */
+        <div className="flex h-full w-[44px] flex-col items-center py-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => setLeftPanelCollapsed(false)}
+            title="Expandir panel izquierdo (\\)"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-[#a1a1a1] transition-colors hover:bg-[#323236] hover:text-white"
+          >
+            <PanelLeftOpen className="h-4 w-4" />
+          </button>
 
-        <button
-          type="button"
-          onClick={() => setLeftTab('create')}
-          className={`relative flex flex-1 items-center justify-center gap-1.5 h-full text-[11px] font-medium transition-colors ${
-            leftTab === 'create'
-              ? 'text-[#ffffff]'
-              : 'text-[#8e8e8e] hover:text-[#cccccc]'
-          }`}
-        >
-          <SlidersHorizontal className="h-3.5 w-3.5" />
-          <span>Crear propio</span>
-          {leftTab === 'create' && (
-            <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-t bg-[#0d99ff]" />
-          )}
-        </button>
-      </div>
+          <div className="my-0.5 h-px w-5 bg-[#383838]" />
+
+          <button
+            type="button"
+            onClick={() => {
+              setLeftTab('presets');
+              setLeftPanelCollapsed(false);
+            }}
+            title="Presets"
+            className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
+              leftTab === 'presets'
+                ? 'bg-[#0d99ff]/15 text-[#0d99ff]'
+                : 'text-[#9a9a9a] hover:bg-[#323236] hover:text-white'
+            }`}
+          >
+            <Layers className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setLeftTab('create');
+              setLeftPanelCollapsed(false);
+            }}
+            title="Crear propio"
+            className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
+              leftTab === 'create'
+                ? 'bg-[#0d99ff]/15 text-[#0d99ff]'
+                : 'text-[#9a9a9a] hover:bg-[#323236] hover:text-white'
+            }`}
+          >
+            <SlidersHorizontal className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+        <div className="flex h-full w-[240px] flex-col">
+          {/* Tab Switcher: Presets (Biblioteca) vs Crear propio (Constructor) + Collapse */}
+          <div className="flex h-10 shrink-0 items-center border-b border-[#383838] pl-2 pr-1.5 gap-0.5">
+            <button
+              type="button"
+              onClick={() => setLeftTab('presets')}
+              className={`relative flex flex-1 items-center justify-center gap-1.5 h-full text-[11px] font-medium transition-colors ${
+                leftTab === 'presets'
+                  ? 'text-[#ffffff]'
+                  : 'text-[#8e8e8e] hover:text-[#cccccc]'
+              }`}
+            >
+              <Layers className="h-3.5 w-3.5" />
+              <span>Presets</span>
+              {leftTab === 'presets' && (
+                <span className="absolute bottom-0 left-1.5 right-1.5 h-[2px] rounded-t bg-[#0d99ff]" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setLeftTab('create')}
+              className={`relative flex flex-1 items-center justify-center gap-1.5 h-full text-[11px] font-medium transition-colors ${
+                leftTab === 'create'
+                  ? 'text-[#ffffff]'
+                  : 'text-[#8e8e8e] hover:text-[#cccccc]'
+              }`}
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <span>Crear propio</span>
+              {leftTab === 'create' && (
+                <span className="absolute bottom-0 left-1.5 right-1.5 h-[2px] rounded-t bg-[#0d99ff]" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setLeftPanelCollapsed(true)}
+              title="Minimizar panel (\\)"
+              aria-label="Minimizar panel izquierdo"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#8a8a8a] transition-colors hover:bg-[#323236] hover:text-white"
+            >
+              <PanelLeftClose className="h-3.5 w-3.5" />
+            </button>
+          </div>
 
       {/* Tab 1: Presets (Pure Library with Search + Category Pills) */}
       {leftTab === 'presets' ? (
@@ -453,6 +526,23 @@ export function LeftPanel() {
                       </div>
                     );
                   })}
+
+                  {!authUser && (
+                    <div className="mt-1 flex items-start gap-1.5 rounded-md border border-[#34343a] bg-[#1e1e22]/90 px-2 py-1.5 text-[10px] leading-snug text-[#8e8e98]">
+                      <Cloud className="mt-0.5 h-3 w-3 shrink-0 text-[#0d99ff]" />
+                      <span>
+                        Guardado en este navegador ·{' '}
+                        <button
+                          type="button"
+                          onClick={openAuthModal}
+                          className="cursor-pointer font-medium text-[#5cb8ff] underline-offset-2 hover:underline"
+                        >
+                          Inicia sesión con Google
+                        </button>{' '}
+                        para sincronizar en la nube
+                      </span>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -723,6 +813,23 @@ export function LeftPanel() {
                   <span>{savedToast}</span>
                 </div>
               )}
+
+              {!authUser && (
+                <div className="mt-2.5 flex items-start gap-1.5 rounded-md border border-[#34343a] bg-[#1e1e22]/90 px-2 py-1.5 text-[10px] leading-snug text-[#8e8e98]">
+                  <Cloud className="mt-0.5 h-3 w-3 shrink-0 text-[#0d99ff]" />
+                  <span>
+                    Guardado en este navegador ·{' '}
+                    <button
+                      type="button"
+                      onClick={openAuthModal}
+                      className="cursor-pointer font-medium text-[#5cb8ff] underline-offset-2 hover:underline"
+                    >
+                      Inicia sesión con Google
+                    </button>{' '}
+                    para sincronizar en la nube
+                  </span>
+                </div>
+              )}
             </section>
 
             {/* Viewport Guides */}
@@ -751,6 +858,8 @@ export function LeftPanel() {
         <span>Arrastrar: orbitar</span>
         <span>Scroll: zoom</span>
       </div>
+        </div>
+      )}
     </aside>
   );
 }

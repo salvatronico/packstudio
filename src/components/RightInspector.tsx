@@ -10,7 +10,11 @@ import {
   Check,
   Grid,
   Image as ImageIcon,
+  Palette,
+  PanelRightClose,
+  PanelRightOpen,
   RefreshCw,
+  Ruler,
   Sparkles,
   Trash2,
   Upload,
@@ -68,6 +72,7 @@ export function RightInspector() {
   const activePresetId = usePackagingStore((s) => s.activePresetId);
   const customPresets = usePackagingStore((s) => s.customPresets);
   const uploadedTexture = usePackagingStore((s) => s.uploadedTexture);
+  const rightPanelCollapsed = usePackagingStore((s) => s.rightPanelCollapsed);
 
   const setDimension = usePackagingStore((s) => s.setDimension);
   const setMaterial = usePackagingStore((s) => s.setMaterial);
@@ -78,10 +83,22 @@ export function RightInspector() {
   const setUploadedTexture = usePackagingStore((s) => s.setUploadedTexture);
   const loadArtworkFile = usePackagingStore((s) => s.loadArtworkFile);
   const loadSampleArtwork = usePackagingStore((s) => s.loadSampleArtwork);
+  const setRightPanelCollapsed = usePackagingStore(
+    (s) => s.setRightPanelCollapsed
+  );
 
   const [hexDraft, setHexDraft] = useState(studioBg.toUpperCase());
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const expandAndFocusSection = (sectionId: string) => {
+    setRightPanelCollapsed(false);
+    window.setTimeout(() => {
+      document
+        .getElementById(sectionId)
+        ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+  };
 
   const activeFormat = useMemo(() => getPackagingFormat(formatId), [formatId]);
   const activeLayout = useMemo(
@@ -175,24 +192,90 @@ export function RightInspector() {
         : 'IMG';
 
   return (
-    <aside className="flex h-full w-[260px] shrink-0 flex-col border-l border-[#383838] bg-[#252525]">
-      {/* Inspector Header */}
-      <div className="flex h-10 shrink-0 items-center justify-between border-b border-[#383838] px-3">
-        <span className="text-[11px] font-semibold text-[#ececec]">
-          Inspector
-        </span>
-        <span
-          className="truncate max-w-[155px] rounded bg-[#1e1e1e] border border-[#343434] px-1.5 py-0.5 text-[10px] text-[#9a9a9a]"
-          title={activePresetName}
-        >
-          {activePresetName}
-        </span>
-      </div>
+    <aside
+      data-tour="right-inspector"
+      className={`flex h-full shrink-0 flex-col overflow-hidden border-l border-[#383838] bg-[#252525] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        rightPanelCollapsed ? 'w-[44px]' : 'w-[260px]'
+      }`}
+    >
+      {rightPanelCollapsed ? (
+        /* Collapsed Minimalist Figma Inspector Rail */
+        <div className="flex h-full w-[44px] flex-col items-center py-2 gap-1.5">
+          <button
+            type="button"
+            onClick={() => setRightPanelCollapsed(false)}
+            title="Expandir inspector (\\)"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-[#a1a1a1] transition-colors hover:bg-[#323236] hover:text-white"
+          >
+            <PanelRightOpen className="h-4 w-4" />
+          </button>
 
-      {/* Scrollable Inspector Sections */}
-      <div className="panel-scroll flex-1 overflow-y-auto">
-        {/* Section 1: Dimensions */}
-        <section className="border-b border-[#383838] p-3">
+          <div className="my-0.5 h-px w-5 bg-[#383838]" />
+
+          <button
+            type="button"
+            onClick={() => expandAndFocusSection('inspector-dimensions')}
+            title="Dimensiones (mm)"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-[#9a9a9a] transition-colors hover:bg-[#323236] hover:text-white"
+          >
+            <Ruler className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => expandAndFocusSection('inspector-artwork')}
+            title="Diseño / Artwork"
+            className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
+              uploadedTexture || showUvGuide
+                ? 'bg-[#0d99ff]/15 text-[#0d99ff]'
+                : 'text-[#9a9a9a] hover:bg-[#323236] hover:text-white'
+            }`}
+          >
+            <ImageIcon className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={() => expandAndFocusSection('inspector-material')}
+            title="Material y Acabado"
+            className="flex h-8 w-8 items-center justify-center rounded-md text-[#9a9a9a] transition-colors hover:bg-[#323236] hover:text-white"
+          >
+            <Palette className="h-4 w-4" />
+          </button>
+        </div>
+      ) : (
+        <div className="flex h-full w-[260px] flex-col">
+          {/* Inspector Header */}
+          <div className="flex h-10 shrink-0 items-center justify-between border-b border-[#383838] pl-1.5 pr-3">
+            <div className="flex items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setRightPanelCollapsed(true)}
+                title="Minimizar inspector (\\)"
+                aria-label="Minimizar inspector derecho"
+                className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#8a8a8a] transition-colors hover:bg-[#323236] hover:text-white"
+              >
+                <PanelRightClose className="h-3.5 w-3.5" />
+              </button>
+              <span className="text-[11px] font-semibold text-[#ececec]">
+                Inspector
+              </span>
+            </div>
+            <span
+              className="truncate max-w-[130px] rounded bg-[#1e1e1e] border border-[#343434] px-1.5 py-0.5 text-[10px] text-[#9a9a9a]"
+              title={activePresetName}
+            >
+              {activePresetName}
+            </span>
+          </div>
+
+          {/* Scrollable Inspector Sections */}
+          <div className="panel-scroll flex-1 overflow-y-auto">
+            {/* Section 1: Dimensions */}
+            <section
+              id="inspector-dimensions"
+              className="border-b border-[#383838] p-3"
+            >
           <div className="mb-2.5 flex items-center justify-between">
             <h2 className="text-[11px] font-semibold text-[#ececec]">
               Dimensiones
@@ -235,7 +318,11 @@ export function RightInspector() {
         </section>
 
         {/* Section 2: Design / Artwork & UV Guide */}
-        <section className="border-b border-[#383838] p-3">
+        <section
+          id="inspector-artwork"
+          data-tour="artwork-section"
+          className="border-b border-[#383838] p-3"
+        >
           <div className="mb-2.5 flex items-center justify-between">
             <h2 className="text-[11px] font-semibold text-[#ececec]">
               Diseño / Artwork
@@ -410,7 +497,10 @@ export function RightInspector() {
         </section>
 
         {/* Section 3: Material */}
-        <section className="border-b border-[#383838] p-3">
+        <section
+          id="inspector-material"
+          className="border-b border-[#383838] p-3"
+        >
           <div className="mb-2.5 flex items-center justify-between">
             <h2 className="text-[11px] font-semibold text-[#ececec]">
               Material
@@ -561,6 +651,8 @@ export function RightInspector() {
           {Math.round(activeLayout.boundingBox.height)} mm
         </span>
       </div>
+        </div>
+      )}
     </aside>
   );
 }

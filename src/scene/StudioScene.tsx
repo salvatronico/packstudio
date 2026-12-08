@@ -16,7 +16,14 @@ import {
   OrbitControls,
 } from '@react-three/drei';
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
-import { HelpCircle, RotateCcw } from 'lucide-react';
+import {
+  Box,
+  GraduationCap,
+  Grid3X3,
+  HelpCircle,
+  LayoutPanelTop,
+  RotateCcw,
+} from 'lucide-react';
 import {
   usePackagingStore,
   type CameraPreset,
@@ -25,14 +32,16 @@ import { getPackagingFormat } from '../packaging/registry';
 import { MM_TO_UNITS } from '../packaging/sharedGeometry';
 import { PackagingRenderer } from './PackagingRenderer';
 import { HomeShowcase3D } from '../components/HomeShowcase3D';
+import { DimensionCallouts3D } from '../components/DimensionCallouts3D';
 import {
   registerStudioCaptureHandler,
   type PngCaptureOptions,
 } from '../utils/studioCaptureBridge';
 
 const HOME_GALLERY_BG = '#f8f9fa';
-const LEFT_PANEL_W = 240;
-const RIGHT_PANEL_W = 260;
+const LEFT_PANEL_EXPANDED_W = 240;
+const RIGHT_PANEL_EXPANDED_W = 260;
+const COLLAPSED_PANEL_W = 44;
 const TOP_BAR_H = 48;
 
 function isLightHex(hex: string): boolean {
@@ -272,7 +281,7 @@ function InfiniteStudioFloor({
 
 /**
  * Registers an on-demand HD WebGL capture handler (1x / 2x / 3x + Transparent PNG).
- * Cleanly crops to the visible center studio workspace between the Figma sidebars.
+ * Cleanly hides grid & dimension callouts and crops to the current unobstructed studio workspace.
  */
 function StudioCaptureController({
   cycloramaMeshRef,
@@ -285,6 +294,14 @@ function StudioCaptureController({
 
   useEffect(() => {
     const handler = async (opts: PngCaptureOptions) => {
+      const store = usePackagingStore.getState();
+      const leftW = store.leftPanelCollapsed
+        ? COLLAPSED_PANEL_W
+        : LEFT_PANEL_EXPANDED_W;
+      const rightW = store.rightPanelCollapsed
+        ? COLLAPSED_PANEL_W
+        : RIGHT_PANEL_EXPANDED_W;
+
       const prevDpr = gl.getPixelRatio();
       const prevBg = scene.background;
       const prevFog = scene.fog;
@@ -294,8 +311,10 @@ function StudioCaptureController({
 
       const prevFloorVisible = cycloramaMeshRef.current?.visible ?? true;
       const prevGridVisible = gridGroupRef.current?.visible ?? true;
-      const dimGuidesObj = scene.getObjectByName('base-dimension-guides');
-      const prevDimGuidesVisible = dimGuidesObj?.visible ?? true;
+      const calloutsObj = scene.getObjectByName('dimension-callouts-3d');
+      const prevCalloutsVisible = calloutsObj?.visible ?? true;
+
+      store.setIsExportingPng(true);
 
       try {
         const maxSide = Math.max(size.width, size.height, 1);
@@ -304,29 +323,28 @@ function StudioCaptureController({
         gl.setPixelRatio(dpr);
         gl.setSize(size.width, size.height, false);
 
-        if (dimGuidesObj) dimGuidesObj.visible = false;
+        // Hide technical grid & 3D callouts so the final mockup render is clean
+        if (gridGroupRef.current) gridGroupRef.current.visible = false;
+        if (calloutsObj) calloutsObj.visible = false;
 
         if (opts.background === 'transparent') {
           scene.background = null;
           scene.fog = null;
           gl.setClearColor(0x000000, 0);
           if (cycloramaMeshRef.current) cycloramaMeshRef.current.visible = false;
-          if (gridGroupRef.current) gridGroupRef.current.visible = false;
         }
 
         gl.render(scene, camera);
 
-        // Crop exact visible studio workspace region (between LeftPanel, RightInspector, and TopBar)
         const srcCanvas = gl.domElement;
         const canCrop =
-          size.width > LEFT_PANEL_W + RIGHT_PANEL_W + 200 &&
-          size.height > TOP_BAR_H + 200;
+          size.width > leftW + rightW + 200 && size.height > TOP_BAR_H + 200;
 
         let dataUrl: string;
         if (canCrop) {
-          const sx = Math.round(LEFT_PANEL_W * dpr);
+          const sx = Math.round(leftW * dpr);
           const sy = Math.round(TOP_BAR_H * dpr);
-          const sw = Math.round((size.width - LEFT_PANEL_W - RIGHT_PANEL_W) * dpr);
+          const sw = Math.round((size.width - leftW - rightW) * dpr);
           const sh = Math.round((size.height - TOP_BAR_H) * dpr);
 
           const outCanvas = document.createElement('canvas');
@@ -352,11 +370,12 @@ function StudioCaptureController({
         if (cycloramaMeshRef.current)
           cycloramaMeshRef.current.visible = prevFloorVisible;
         if (gridGroupRef.current) gridGroupRef.current.visible = prevGridVisible;
-        if (dimGuidesObj) dimGuidesObj.visible = prevDimGuidesVisible;
+        if (calloutsObj) calloutsObj.visible = prevCalloutsVisible;
 
         gl.setPixelRatio(prevDpr);
         gl.setSize(size.width, size.height, false);
         gl.render(scene, camera);
+        usePackagingStore.getState().setIsExportingPng(false);
       }
     };
 
@@ -369,9 +388,9 @@ function StudioCaptureController({
 
 /**
  * Unified Camera Controller managing:
- * - Home Gallery mode: wide sculptural framing with ultra-subtle mouse parallax & slow drift
- * - Smooth transition glide: Home -> Studio & Studio -> Home without flashing
- * - Studio mode: format-aware auto-framing inside the visible workspace between Figma panels
+ * - Home Gallery mode: interactive OrbitControls with initial wide framing and smooth return glide
+ * - Smooth optical centering (camera.setViewOffset) when sidebars collapse/expand in Studio
+ * - Format-aware auto-framing inside the live unobstructed workspace
  */
 function CameraController() {
   const appScreen = usePackagingStore((s) => s.appScreen);
@@ -379,24 +398,14 @@ function CameraController() {
   const cameraRequest = usePackagingStore((s) => s.cameraRequest);
   const formatId = usePackagingStore((s) => s.formatId);
   const dimensions = usePackagingStore((s) => s.dimensions);
+  const leftPanelCollapsed = usePackagingStore((s) => s.leftPanelCollapsed);
+  const rightPanelCollapsed = usePackagingStore((s) => s.rightPanelCollapsed);
   const { camera, controls, size } = useThree();
 
   const targetPos = useRef<THREE.Vector3 | null>(null);
   const targetLook = useRef<THREE.Vector3 | null>(null);
-  const pointerTarget = useRef({ x: 0, y: 0 });
-  const pointerSmooth = useRef({ x: 0, y: 0 });
   const homeInitializedRef = useRef(false);
-
-  // Subtle mouse tracking for Home gallery parallax
-  useEffect(() => {
-    const onMove = (e: MouseEvent) => {
-      if (window.innerWidth === 0 || window.innerHeight === 0) return;
-      pointerTarget.current.x = (e.clientX / window.innerWidth) * 2 - 1;
-      pointerTarget.current.y = (e.clientY / window.innerHeight) * 2 - 1;
-    };
-    window.addEventListener('mousemove', onMove, { passive: true });
-    return () => window.removeEventListener('mousemove', onMove);
-  }, []);
+  const viewOffsetSmoothRef = useRef({ x: 0, y: 0 });
 
   const computeHomeFraming = () => {
     const persp = camera as THREE.PerspectiveCamera;
@@ -404,7 +413,6 @@ function CameraController() {
     const aspect = Math.max(0.5, size.width / Math.max(1, size.height));
     const hFov = 2 * Math.atan(Math.tan(vFov / 2) * aspect);
 
-    // Fit full 7-piece sculptural lineup (~9.3 units wide) with generous gallery margins
     const distW = 5.2 / Math.tan(hFov / 2);
     const dist = Math.max(8.2, Math.min(16.8, distW * 1.15));
     const look = new THREE.Vector3(0, 0.56, -0.1);
@@ -419,8 +427,12 @@ function CameraController() {
     const h = dimensions.height * MM_TO_UNITS;
     const d = dimensions.depth * MM_TO_UNITS;
 
-    // Frame inside the visible studio workspace safe area (excluding 240px left + 260px right + 48px top)
-    const visibleW = Math.max(300, size.width - LEFT_PANEL_W - RIGHT_PANEL_W);
+    const leftW = leftPanelCollapsed ? COLLAPSED_PANEL_W : LEFT_PANEL_EXPANDED_W;
+    const rightW = rightPanelCollapsed
+      ? COLLAPSED_PANEL_W
+      : RIGHT_PANEL_EXPANDED_W;
+
+    const visibleW = Math.max(300, size.width - leftW - rightW);
     const visibleH = Math.max(300, size.height - TOP_BAR_H);
 
     const persp = camera as THREE.PerspectiveCamera;
@@ -428,7 +440,6 @@ function CameraController() {
     const fullAspect = Math.max(0.4, size.width / Math.max(1, size.height));
     const fullHFov = 2 * Math.atan(Math.tan(vFov / 2) * fullAspect);
 
-    // Effective FOV available inside the unobstructed center studio pane
     const widthRatio = visibleW / Math.max(1, size.width);
     const heightRatio = visibleH / Math.max(1, size.height);
     const effVFov = 2 * Math.atan(Math.tan(vFov / 2) * heightRatio);
@@ -446,7 +457,7 @@ function CameraController() {
       const flatH = layout.boundingBox.height * MM_TO_UNITS;
       const distH = (flatH * 0.5) / Math.tan(effVFov / 2);
       const distW = (flatW * 0.5) / Math.tan(effHFov / 2);
-      const dist = Math.max(1.9, Math.max(distH, distW) * 1.24);
+      const dist = Math.max(1.9, Math.max(distH, distW) * 1.28);
       look.set(0, 0, 0);
       pos.set(0, dist, 0.015);
       return { pos, look };
@@ -503,6 +514,16 @@ function CameraController() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [size.width, size.height, controls]);
 
+  // Glide smoothly back to Home gallery view when returning from Studio
+  useEffect(() => {
+    if (appScreen === 'transitioning' && transitionDirection === 'to-home') {
+      const { pos, look } = computeHomeFraming();
+      targetPos.current = pos;
+      targetLook.current = look;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [appScreen, transitionDirection]);
+
   // Trigger smooth camera glide on studio cameraRequest
   useEffect(() => {
     if (!cameraRequest) return;
@@ -518,12 +539,12 @@ function CameraController() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cameraRequest]);
 
-  // Cancel scripted studio glide if the user grabs OrbitControls in studio mode
+  // Cancel any scripted camera glide the instant the user grabs OrbitControls
   useEffect(() => {
     const orbit = controls as OrbitControlsImpl | null;
     if (!orbit) return;
     const onStart = () => {
-      if (usePackagingStore.getState().appScreen === 'studio') {
+      if (usePackagingStore.getState().appScreen !== 'transitioning') {
         targetPos.current = null;
         targetLook.current = null;
       }
@@ -532,45 +553,53 @@ function CameraController() {
     return () => orbit.removeEventListener('start', onStart);
   }, [controls]);
 
-  useFrame((state, delta) => {
+  useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const orbit = controls as OrbitControlsImpl | null;
-    const isHomeActive =
-      appScreen === 'home' ||
-      (appScreen === 'transitioning' && transitionDirection === 'to-home');
+    const persp = camera as THREE.PerspectiveCamera;
 
-    if (isHomeActive) {
-      // Ultra-smooth gallery parallax following cursor + subtle ambient drift
-      const pStep = 1 - Math.exp(-3.2 * dt);
-      pointerSmooth.current.x = THREE.MathUtils.lerp(
-        pointerSmooth.current.x,
-        pointerTarget.current.x,
-        pStep
-      );
-      pointerSmooth.current.y = THREE.MathUtils.lerp(
-        pointerSmooth.current.y,
-        pointerTarget.current.y,
-        pStep
-      );
+    // Smooth optical frustum centering inside unobstructed space between sidebars
+    const isStudioOrEntering =
+      appScreen === 'studio' ||
+      (appScreen === 'transitioning' && transitionDirection === 'to-studio');
+    const leftW = leftPanelCollapsed ? COLLAPSED_PANEL_W : LEFT_PANEL_EXPANDED_W;
+    const rightW = rightPanelCollapsed
+      ? COLLAPSED_PANEL_W
+      : RIGHT_PANEL_EXPANDED_W;
 
-      const t = state.clock.elapsedTime;
-      const { pos: basePos, look: baseLook } = computeHomeFraming();
-      const desiredPos = basePos.clone();
-      desiredPos.x += -pointerSmooth.current.x * 0.55 + Math.sin(t * 0.26) * 0.16;
-      desiredPos.y += -pointerSmooth.current.y * 0.18 + Math.cos(t * 0.2) * 0.05;
+    const desiredOffsetX = isStudioOrEntering ? (rightW - leftW) * 0.5 : 0;
+    const desiredOffsetY = isStudioOrEntering ? -TOP_BAR_H * 0.5 : 0;
 
-      const camStep = 1 - Math.exp(-4.5 * dt);
-      camera.position.lerp(desiredPos, camStep);
-      if (orbit) {
-        orbit.target.lerp(baseLook, camStep);
-        orbit.update();
-      } else {
-        camera.lookAt(baseLook);
+    const offStep = 1 - Math.exp(-8 * dt);
+    viewOffsetSmoothRef.current.x = THREE.MathUtils.lerp(
+      viewOffsetSmoothRef.current.x,
+      desiredOffsetX,
+      offStep
+    );
+    viewOffsetSmoothRef.current.y = THREE.MathUtils.lerp(
+      viewOffsetSmoothRef.current.y,
+      desiredOffsetY,
+      offStep
+    );
+
+    if (size.width > 0 && size.height > 0) {
+      const ox = viewOffsetSmoothRef.current.x;
+      const oy = viewOffsetSmoothRef.current.y;
+      if (Math.abs(ox) > 0.25 || Math.abs(oy) > 0.25) {
+        persp.setViewOffset(
+          size.width,
+          size.height,
+          ox,
+          oy,
+          size.width,
+          size.height
+        );
+      } else if (persp.view && persp.view.enabled) {
+        persp.clearViewOffset();
       }
-      return;
     }
 
-    // Studio / transitioning-to-studio smooth camera glide
+    // Scripted camera glide (Home <-> Studio transition or perspective preset)
     if (!targetPos.current || !targetLook.current) return;
     const step = 1 - Math.exp(-5.4 * dt);
 
@@ -580,7 +609,7 @@ function CameraController() {
       orbit.update();
     }
 
-    if (camera.position.distanceTo(targetPos.current) < 0.012) {
+    if (camera.position.distanceTo(targetPos.current) < 0.014) {
       camera.position.copy(targetPos.current);
       if (orbit) {
         orbit.target.copy(targetLook.current);
@@ -607,6 +636,7 @@ const SHORTCUT_ITEMS: Array<{ keys: string; desc: string }> = [
   { keys: 'G', desc: 'Mostrar / ocultar Guía de diseño 3D' },
   { keys: 'R', desc: 'Resetear y centrar cámara (3/4)' },
   { keys: '1 – 5', desc: 'Vistas: 3/4, Frente, Dorso, Lateral, Superior' },
+  { keys: '\\ o Tab', desc: 'Minimizar / expandir paneles laterales' },
 ];
 
 export function StudioScene() {
@@ -618,14 +648,28 @@ export function StudioScene() {
   const foldProgress = usePackagingStore((s) => s.foldProgress);
   const viewMode = usePackagingStore((s) => s.viewMode);
   const showFloorGrid = usePackagingStore((s) => s.showFloorGrid);
+  const showDimensionGuides = usePackagingStore((s) => s.showDimensionGuides);
+  const isExportingPng = usePackagingStore((s) => s.isExportingPng);
+  const leftPanelCollapsed = usePackagingStore((s) => s.leftPanelCollapsed);
+  const rightPanelCollapsed = usePackagingStore((s) => s.rightPanelCollapsed);
+
   const requestCameraPreset = usePackagingStore((s) => s.requestCameraPreset);
+  const animateToViewMode = usePackagingStore((s) => s.animateToViewMode);
+  const setFoldProgress = usePackagingStore((s) => s.setFoldProgress);
+  const toggleGridAndCallouts = usePackagingStore(
+    (s) => s.toggleGridAndCallouts
+  );
+  const startOnboarding = usePackagingStore((s) => s.startOnboarding);
 
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [isHomeDragging, setIsHomeDragging] = useState(false);
+  const homeDriftResumeTimerRef = useRef<number | null>(null);
   const shortcutsRef = useRef<HTMLDivElement>(null);
   const cycloramaMeshRef = useRef<THREE.Mesh>(null);
   const gridGroupRef = useRef<THREE.Group>(null);
 
   const isStudio = appScreen === 'studio';
+  const isHome = appScreen === 'home';
   const showHomeCollection = appScreen !== 'studio';
   const showStudioHero =
     appScreen === 'studio' ||
@@ -639,6 +683,13 @@ export function StudioScene() {
 
   const isLightBg = useMemo(() => isLightHex(effectiveBg), [effectiveBg]);
   const activeFormat = useMemo(() => getPackagingFormat(formatId), [formatId]);
+
+  const leftOffsetPx = leftPanelCollapsed
+    ? COLLAPSED_PANEL_W
+    : LEFT_PANEL_EXPANDED_W;
+  const rightOffsetPx = rightPanelCollapsed
+    ? COLLAPSED_PANEL_W
+    : RIGHT_PANEL_EXPANDED_W;
 
   const hemiGroundColor = useMemo(() => {
     const c = new THREE.Color(effectiveBg);
@@ -656,20 +707,31 @@ export function StudioScene() {
       ? THREE.AgXToneMapping
       : THREE.ACESFilmicToneMapping;
 
-  // Global keyboard shortcuts (studio hotkeys active in studio; Enter enters studio from home)
+  const foldPercent = Math.round(foldProgress * 100);
+  const gridOrCalloutsActive = showFloorGrid || showDimensionGuides;
+
+  // Clean up Home auto-drift resume timer
+  useEffect(() => {
+    return () => {
+      if (homeDriftResumeTimerRef.current !== null) {
+        window.clearTimeout(homeDriftResumeTimerRef.current);
+      }
+    };
+  }, []);
+
+  // Global keyboard shortcuts (Enter on Home; Space, G, R, 1-5, \, Tab in Studio)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
-      if (
+      const isTyping =
         target &&
         (target.tagName === 'INPUT' ||
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT' ||
-          target.isContentEditable)
-      ) {
-        return;
-      }
+          target.isContentEditable);
+
+      if (isTyping) return;
 
       const state = usePackagingStore.getState();
 
@@ -682,6 +744,16 @@ export function StudioScene() {
       }
 
       if (state.appScreen !== 'studio') return;
+
+      // Toggle both sidebars cleanly with \ (or Tab when no control has focus)
+      if (
+        e.key === '\\' ||
+        (e.key === 'Tab' && (!target || target === document.body))
+      ) {
+        e.preventDefault();
+        state.toggleBothPanels();
+        return;
+      }
 
       if (e.code === 'Space') {
         e.preventDefault();
@@ -737,7 +809,10 @@ export function StudioScene() {
   }, [shortcutsOpen]);
 
   return (
-    <div className="fixed inset-0 z-0 overflow-hidden bg-[#f8f9fa]">
+    <div
+      data-tour="viewport"
+      className="fixed inset-0 z-0 overflow-hidden bg-[#f8f9fa]"
+    >
       {/* Single Persistent WebGL Canvas shared seamlessly between Home & Studio */}
       <Canvas
         shadows
@@ -793,33 +868,59 @@ export function StudioScene() {
           cycloramaMeshRef={cycloramaMeshRef}
         />
 
+        {/* Compact Architectural Reference Grid (10mm minor cells, 50mm major sections) */}
         <group ref={gridGroupRef}>
-          {isStudio && showFloorGrid && (
+          {isStudio && showFloorGrid && !isExportingPng && (
             <Grid
-              position={[0, 0.0004, 0]}
+              position={[0, 0.0005, 0]}
               args={[20, 20]}
-              cellSize={0.5}
+              cellSize={0.1}
               cellThickness={0.5}
-              cellColor={isLightBg ? '#c8cdd6' : '#323238'}
-              sectionSize={2}
-              sectionThickness={0.85}
-              sectionColor={isLightBg ? '#aeb5c2' : '#44444d'}
-              fadeDistance={14}
-              fadeStrength={1.8}
+              cellColor={isLightBg ? '#cbd2dc' : '#2f323a'}
+              sectionSize={0.5}
+              sectionThickness={0.95}
+              sectionColor={isLightBg ? '#94a0b2' : '#4b505d'}
+              fadeDistance={9.5}
+              fadeStrength={2.2}
               infiniteGrid
             />
           )}
         </group>
 
+        {/* Architectural Millimeter Dimension Callouts (3D Armado & Troquel Plano) */}
+        <DimensionCallouts3D isLightBg={isLightBg} />
+
+        {/* Interactive OrbitControls in both Home (damped orbit + zoom + gentle idle drift) & Studio */}
         <OrbitControls
           makeDefault
-          enabled={isStudio}
+          enabled={appScreen !== 'transitioning'}
           enableDamping
-          dampingFactor={0.06}
-          target={[0, 0.56, 0]}
-          minDistance={0.65}
-          maxDistance={36}
-          maxPolarAngle={Math.PI / 2 - 0.03}
+          dampingFactor={0.055}
+          enablePan={!isHome}
+          autoRotate={isHome && !isHomeDragging}
+          autoRotateSpeed={0.35}
+          target={[0, 0.56, -0.1]}
+          minPolarAngle={isHome ? Math.PI * 0.16 : 0.05}
+          maxPolarAngle={isHome ? Math.PI / 2 - 0.045 : Math.PI / 2 - 0.03}
+          minDistance={isHome ? 5.2 : 0.65}
+          maxDistance={isHome ? 18.5 : 36}
+          onStart={() => {
+            if (homeDriftResumeTimerRef.current !== null) {
+              window.clearTimeout(homeDriftResumeTimerRef.current);
+              homeDriftResumeTimerRef.current = null;
+            }
+            if (usePackagingStore.getState().appScreen === 'home') {
+              setIsHomeDragging(true);
+            }
+          }}
+          onEnd={() => {
+            if (usePackagingStore.getState().appScreen === 'home') {
+              homeDriftResumeTimerRef.current = window.setTimeout(() => {
+                homeDriftResumeTimerRef.current = null;
+                setIsHomeDragging(false);
+              }, 1600);
+            }
+          }}
         />
 
         <CameraController />
@@ -829,9 +930,12 @@ export function StudioScene() {
         />
       </Canvas>
 
-      {/* Studio Viewport HUD Overlay (aligned inside unobstructed area between sidebars) */}
-      <div className="pointer-events-none fixed top-12 bottom-0 left-[240px] right-[260px] z-20">
-        {/* Top-left Viewport HUD: Format badge + Live dimensions + Fold phase */}
+      {/* Studio Viewport HUD Overlay (dynamically tracks collapsed/expanded sidebars smoothly) */}
+      <div
+        className="pointer-events-none fixed top-12 bottom-0 z-20 transition-[left,right] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        style={{ left: leftOffsetPx, right: rightOffsetPx }}
+      >
+        {/* Top-left Viewport HUD: Format badge + Live dimensions */}
         <div
           className={`absolute top-3 left-3 flex flex-wrap items-center gap-1.5 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isStudio
@@ -853,28 +957,88 @@ export function StudioScene() {
               {dimensions.thickness.toFixed(2)} mm
             </span>
           </div>
-
-          <div className="rounded-md border border-[#383838]/90 bg-[#252525]/88 px-2 py-1 text-[11px] text-[#a1a1a1] backdrop-blur-md shadow-md tabular-nums">
-            {viewMode === 'dieline' && foldProgress < 0.02
-              ? 'Troquel Plano'
-              : `Plegado ${Math.round(foldProgress * 100)}%`}
-          </div>
         </div>
 
-        {/* Bottom-center Minimalist Translucent Camera Bar + Keyboard Shortcuts (?) */}
+        {/* Bottom-Center Floating Translucent Pill: 3D Armado / Troquel Plano + Fold Slider */}
         <div
-          ref={shortcutsRef}
-          className={`absolute bottom-3 left-1/2 -translate-x-1/2 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          data-tour="fold-controls"
+          className={`absolute bottom-3 left-1/2 max-w-[calc(100%-16px)] -translate-x-1/2 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isStudio
               ? 'pointer-events-auto translate-y-0 opacity-100'
               : 'pointer-events-none translate-y-12 opacity-0'
           }`}
         >
+          <div className="flex items-center gap-1.5 rounded-full border border-[#383838]/90 bg-[#222224]/88 px-1.5 py-1 backdrop-blur-md shadow-xl">
+            <div
+              role="tablist"
+              aria-label="Modo de visualización"
+              className="flex shrink-0 items-center rounded-full bg-[#18181a]/90 p-0.5 border border-[#323236]"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === '3d'}
+                onClick={() => animateToViewMode('3d', 1200)}
+                className={`flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[10.5px] font-medium transition-colors ${
+                  viewMode === '3d'
+                    ? 'bg-[#35353a] text-white shadow-xs'
+                    : 'text-[#9a9a9a] hover:text-[#e5e5e5]'
+                }`}
+              >
+                <Box className="h-3 w-3 shrink-0" />
+                <span>3D Armado</span>
+              </button>
+
+              <button
+                type="button"
+                role="tab"
+                aria-selected={viewMode === 'dieline'}
+                onClick={() => animateToViewMode('dieline', 1200)}
+                className={`flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[10.5px] font-medium transition-colors ${
+                  viewMode === 'dieline'
+                    ? 'bg-[#35353a] text-white shadow-xs'
+                    : 'text-[#9a9a9a] hover:text-[#e5e5e5]'
+                }`}
+              >
+                <LayoutPanelTop className="h-3 w-3 shrink-0" />
+                <span>Troquel Plano</span>
+              </button>
+            </div>
+
+            <div className="hidden lg:flex shrink-0 items-center gap-1.5 pr-1.5">
+              <div className="h-3.5 w-px bg-[#3a3a40]" />
+              <input
+                type="range"
+                min={0}
+                max={100}
+                step={1}
+                value={foldPercent}
+                aria-label="Porcentaje de plegado"
+                onChange={(e) => setFoldProgress(Number(e.target.value) / 100)}
+                className="figma-slider w-16 xl:w-24"
+              />
+              <span className="w-7 text-right text-[10.5px] font-medium text-[#dcdcdc] tabular-nums">
+                {foldPercent}%
+              </span>
+            </div>
+          </div>
+        </div>
+
+        {/* Right-Side Compact Vertical Floating Camera Perspectives & Tools Bar */}
+        <div
+          ref={shortcutsRef}
+          data-tour="camera-bar"
+          className={`absolute right-3 top-1/2 -translate-y-1/2 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+            isStudio
+              ? 'pointer-events-auto translate-x-0 opacity-100'
+              : 'pointer-events-none translate-x-10 opacity-0'
+          }`}
+        >
           {shortcutsOpen && isStudio && (
-            <div className="absolute bottom-10 right-0 w-72 rounded-lg border border-[#3d3d3d] bg-[#252525]/95 p-3 shadow-2xl backdrop-blur-md">
+            <div className="absolute right-[66px] bottom-0 z-50 w-72 rounded-xl border border-[#3d3d42] bg-[#252527]/96 p-3 shadow-2xl backdrop-blur-md">
               <div className="mb-2 flex items-center justify-between">
                 <span className="text-[11px] font-semibold text-[#ececec]">
-                  Atajos de teclado
+                  Atajos y Ayuda
                 </span>
                 <span className="text-[9px] font-medium uppercase tracking-wider text-[#7a7a7a]">
                   Viewport 3D
@@ -887,45 +1051,83 @@ export function StudioScene() {
                     className="flex items-center justify-between gap-2 text-[10px]"
                   >
                     <span className="text-[#b8b8b8]">{item.desc}</span>
-                    <kbd className="shrink-0 rounded border border-[#444444] bg-[#1a1a1c] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#ececec]">
+                    <kbd className="shrink-0 rounded border border-[#44444a] bg-[#1a1a1d] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#ececec]">
                       {item.keys}
                     </kbd>
                   </div>
                 ))}
               </div>
+
+              <div className="mt-2.5 border-t border-[#36363c] pt-2.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShortcutsOpen(false);
+                    startOnboarding();
+                  }}
+                  className="flex h-7 w-full items-center justify-center gap-1.5 rounded-md border border-[#0d99ff]/40 bg-[#0d99ff]/12 text-[11px] font-medium text-[#6ec4ff] transition-colors hover:bg-[#0d99ff]/22 hover:text-white"
+                >
+                  <GraduationCap className="h-3.5 w-3.5" />
+                  <span>Volver a ver el tutorial</span>
+                </button>
+              </div>
             </div>
           )}
 
-          <div className="flex items-center gap-0.5 rounded-full border border-[#383838]/85 bg-[#222224]/82 px-1.5 py-1 backdrop-blur-md shadow-lg">
+          <div className="flex flex-col items-center gap-0.5 rounded-2xl border border-[#383838]/85 bg-[#222224]/84 p-1 backdrop-blur-md shadow-xl">
             {CAMERA_BUTTONS.map((btn) => (
               <button
                 key={btn.id}
                 type="button"
                 title={`Vista ${btn.label} (Tecla ${btn.keyHint})`}
                 onClick={() => requestCameraPreset(btn.id)}
-                className="rounded-full px-2.5 py-1 text-[11px] font-medium text-[#b5b5b5] transition-colors hover:bg-[#353538] hover:text-white"
+                className="w-full rounded-lg px-1.5 py-1 text-center text-[10px] font-medium text-[#b5b5b5] transition-colors hover:bg-[#35353a] hover:text-white"
               >
                 {btn.label}
               </button>
             ))}
-            <div className="mx-1 h-3.5 w-px bg-[#3c3c40]" />
+
+            <div className="my-1 h-px w-6 bg-[#3c3c42]" />
+
             <button
               type="button"
               onClick={() => requestCameraPreset('iso')}
               title="Centrar / Resetear cámara (Tecla R)"
-              className="flex h-6 w-6 items-center justify-center rounded-full text-[#b5b5b5] transition-colors hover:bg-[#353538] hover:text-white"
+              aria-label="Resetear cámara"
+              className="flex h-7 w-full items-center justify-center rounded-lg text-[#b5b5b5] transition-colors hover:bg-[#35353a] hover:text-white"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
+
+            <button
+              type="button"
+              onClick={toggleGridAndCallouts}
+              title={
+                gridOrCalloutsActive
+                  ? 'Ocultar rejilla y cotas (mm)'
+                  : 'Mostrar rejilla y cotas (mm)'
+              }
+              aria-pressed={gridOrCalloutsActive}
+              aria-label="Rejilla y cotas"
+              className={`flex h-7 w-full items-center justify-center rounded-lg transition-colors ${
+                gridOrCalloutsActive
+                  ? 'bg-[#0d99ff]/20 text-[#58b8ff]'
+                  : 'text-[#b5b5b5] hover:bg-[#35353a] hover:text-white'
+              }`}
+            >
+              <Grid3X3 className="h-3.5 w-3.5" />
+            </button>
+
             <button
               type="button"
               onClick={() => setShortcutsOpen((v) => !v)}
-              title="Atajos de teclado"
+              title="Atajos de teclado y tutorial"
               aria-expanded={shortcutsOpen}
-              className={`flex h-6 w-6 items-center justify-center rounded-full transition-colors ${
+              aria-label="Atajos de teclado y tutorial"
+              className={`flex h-7 w-full items-center justify-center rounded-lg transition-colors ${
                 shortcutsOpen
                   ? 'bg-[#0d99ff] text-white'
-                  : 'text-[#b5b5b5] hover:bg-[#353538] hover:text-white'
+                  : 'text-[#b5b5b5] hover:bg-[#35353a] hover:text-white'
               }`}
             >
               <HelpCircle className="h-3.5 w-3.5" />

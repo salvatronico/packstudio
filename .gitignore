@@ -6,6 +6,10 @@ dist/
 dist-ssr/
 
 # Logs & caches
+# Environment & local secrets
+.env
+.env.local
+.env.*.local
 *.local
 *.log
 .vite/

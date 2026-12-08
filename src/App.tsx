@@ -1,13 +1,22 @@
+import { useEffect } from 'react';
 import { TopBar } from './components/TopBar';
 import { LeftPanel } from './components/LeftPanel';
 import { RightInspector } from './components/RightInspector';
 import { HomeOverlay } from './components/HomeOverlay';
+import { OnboardingTour } from './components/OnboardingTour';
+import { AuthModal } from './components/AuthModal';
 import { StudioScene } from './scene/StudioScene';
 import { usePackagingStore } from './store/usePackagingStore';
+import { useAuthStore } from './store/useAuthStore';
 
 export function App() {
   const appScreen = usePackagingStore((s) => s.appScreen);
+  const initAuth = useAuthStore((s) => s.initAuth);
   const isStudio = appScreen === 'studio';
+
+  useEffect(() => {
+    initAuth();
+  }, [initAuth]);
 
   return (
     <div className="relative h-screen w-screen overflow-hidden bg-[#f8f9fa] text-[#ececec]">
@@ -49,6 +58,12 @@ export function App() {
       >
         <RightInspector />
       </div>
+
+      {/* Interactive First-Time Studio Onboarding Tour */}
+      <OnboardingTour />
+
+      {/* Minimalist Google OAuth Login Modal */}
+      <AuthModal />
     </div>
   );
 }

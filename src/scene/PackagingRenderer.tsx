@@ -27,7 +27,6 @@ export function PackagingRenderer({ isLightBg }: { isLightBg: boolean }) {
   const showUvGuide = usePackagingStore((s) => s.showUvGuide);
   const foldProgress = usePackagingStore((s) => s.foldProgress);
   const uploadedTexture = usePackagingStore((s) => s.uploadedTexture);
-  const showDimensionGuides = usePackagingStore((s) => s.showDimensionGuides);
 
   const gl = useThree((s) => s.gl);
   const maxAnisotropy = useMemo(
@@ -211,7 +210,7 @@ export function PackagingRenderer({ isLightBg }: { isLightBg: boolean }) {
       foldProgress={foldProgress}
       materialProps={materialProps}
       artworkTexture={exteriorOverlayTex}
-      showDimensionGuides={showDimensionGuides}
+      showDimensionGuides={false}
       isLightBg={isLightBg}
     />
   );

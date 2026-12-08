@@ -274,8 +274,34 @@ export const MATERIAL_CONFIGS: Record<MaterialType, MaterialConfig> = {
 };
 
 const CUSTOM_PRESETS_STORAGE_KEY = 'packstudio:custom-presets:v1';
+export const ONBOARDING_STORAGE_KEY = 'packstudio_onboarding_completed';
 
-function readCustomPresets(): CustomPreset[] {
+function hasCompletedOnboarding(): boolean {
+  try {
+    return window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+function markOnboardingCompleted() {
+  try {
+    window.localStorage.setItem(ONBOARDING_STORAGE_KEY, 'true');
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+}
+
+export interface CloudUserPreferences {
+  studioBg?: string;
+  showFloorGrid?: boolean;
+  showDimensionGuides?: boolean;
+  lastFormatId?: PackagingFormatId;
+  lastDimensions?: PackagingDimensions;
+  onboardingCompleted?: boolean;
+}
+
+export function readLocalCustomPresets(): CustomPreset[] {
   try {
     const raw = window.localStorage.getItem(CUSTOM_PRESETS_STORAGE_KEY);
     if (!raw) return [];
@@ -295,7 +321,7 @@ function readCustomPresets(): CustomPreset[] {
   }
 }
 
-function writeCustomPresets(presets: CustomPreset[]) {
+export function writeLocalCustomPresets(presets: CustomPreset[]) {
   try {
     window.localStorage.setItem(
       CUSTOM_PRESETS_STORAGE_KEY,
@@ -304,6 +330,27 @@ function writeCustomPresets(presets: CustomPreset[]) {
   } catch {
     // Ignore storage quota errors in restricted environments
   }
+}
+
+export function clearLocalCustomPresets() {
+  try {
+    window.localStorage.removeItem(CUSTOM_PRESETS_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+// Optional cloud sync hooks registered by useAuthStore to avoid circular imports
+interface CloudPresetBridge {
+  isAuthenticated: () => boolean;
+  onCreatePreset: (preset: CustomPreset) => void;
+  onDeletePreset: (presetId: string) => void;
+}
+
+let cloudPresetBridge: CloudPresetBridge | null = null;
+
+export function registerCloudPresetBridge(bridge: CloudPresetBridge | null) {
+  cloudPresetBridge = bridge;
 }
 
 function easeInOutCubic(t: number): number {
@@ -346,12 +393,18 @@ interface PackagingState {
 
   // UI & Viewport helpers
   leftTab: LeftPanelTab;
+  leftPanelCollapsed: boolean;
+  rightPanelCollapsed: boolean;
   showFloorGrid: boolean;
   showDimensionGuides: boolean;
+  isExportingPng: boolean;
+  onboardingActive: boolean;
+  onboardingStep: number;
   cameraRequest: { preset: CameraPreset; nonce: number } | null;
 
   // Actions
   enterStudio: () => void;
+  jumpToStudioDirect: () => void;
   returnToHome: () => void;
   setFormat: (formatId: PackagingFormatId) => void;
   setDimension: (key: keyof PackagingDimensions, value: number) => void;
@@ -360,6 +413,9 @@ interface PackagingState {
   saveCustomPreset: (name: string) => void;
   applyCustomPreset: (presetId: string) => void;
   deleteCustomPreset: (presetId: string) => void;
+  setCustomPresetsFromCloud: (presets: CustomPreset[]) => void;
+  replaceCustomPresetId: (tempId: string, realId: string) => void;
+  applyCloudPreferences: (prefs: CloudUserPreferences) => void;
   setViewMode: (mode: ViewMode) => void;
   animateToViewMode: (mode: ViewMode, durationMs?: number) => void;
   setFoldProgress: (progress: number) => void;
@@ -372,8 +428,16 @@ interface PackagingState {
   loadArtworkFile: (file: File) => Promise<void>;
   loadSampleArtwork: () => void;
   setLeftTab: (tab: LeftPanelTab) => void;
+  setLeftPanelCollapsed: (collapsed: boolean) => void;
+  setRightPanelCollapsed: (collapsed: boolean) => void;
+  toggleBothPanels: () => void;
   setShowFloorGrid: (show: boolean) => void;
   setShowDimensionGuides: (show: boolean) => void;
+  toggleGridAndCallouts: () => void;
+  setIsExportingPng: (exporting: boolean) => void;
+  startOnboarding: () => void;
+  setOnboardingStep: (step: number) => void;
+  completeOnboarding: () => void;
   requestCameraPreset: (preset: CameraPreset) => void;
   resetFormatDefaults: () => void;
   resetScene: () => void;
@@ -387,7 +451,7 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
   formatId: initialPreset.formatId,
   dimensions: { ...initialPreset.dimensions },
   activePresetId: initialPreset.id,
-  customPresets: readCustomPresets(),
+  customPresets: readLocalCustomPresets(),
   viewMode: '3d',
   foldProgress: 1,
   isAnimatingFold: false,
@@ -399,8 +463,13 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
   uploadedTexture: null,
 
   leftTab: 'presets',
-  showFloorGrid: false,
+  leftPanelCollapsed: false,
+  rightPanelCollapsed: false,
+  showFloorGrid: true,
   showDimensionGuides: true,
+  isExportingPng: false,
+  onboardingActive: false,
+  onboardingStep: 0,
   cameraRequest: null,
 
   enterStudio: () => {
@@ -423,8 +492,28 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
     }));
     activeScreenTimerId = window.setTimeout(() => {
       activeScreenTimerId = null;
-      set({ appScreen: 'studio' });
+      const shouldRunTour = !hasCompletedOnboarding();
+      set({
+        appScreen: 'studio',
+        ...(shouldRunTour
+          ? { onboardingActive: true, onboardingStep: 0 }
+          : {}),
+      });
     }, 800);
+  },
+
+  jumpToStudioDirect: () => {
+    cancelActiveScreenTimer();
+    const shouldRunTour = !hasCompletedOnboarding();
+    set((s) => ({
+      appScreen: 'studio',
+      transitionDirection: 'to-studio',
+      ...(shouldRunTour ? { onboardingActive: true, onboardingStep: 0 } : {}),
+      cameraRequest: {
+        preset: s.viewMode === 'dieline' ? 'top' : 'iso',
+        nonce: (s.cameraRequest?.nonce ?? 0) + 1,
+      },
+    }));
   },
 
   returnToHome: () => {
@@ -440,6 +529,7 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
     set({
       appScreen: 'transitioning',
       transitionDirection: 'to-home',
+      onboardingActive: false,
     });
     activeScreenTimerId = window.setTimeout(() => {
       activeScreenTimerId = null;
@@ -511,7 +601,7 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
     if (!name) return;
     const state = get();
     const entry: CustomPreset = {
-      id: `custom-${Date.now().toString(36)}`,
+      id: `custom-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 6)}`,
       name,
       formatId: state.formatId,
       dimensions: { ...state.dimensions },
@@ -520,11 +610,19 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
       createdAt: Date.now(),
     };
     const next = [entry, ...state.customPresets];
-    writeCustomPresets(next);
-    set({
-      customPresets: next,
-      activePresetId: entry.id,
-    });
+    if (cloudPresetBridge?.isAuthenticated()) {
+      set({
+        customPresets: next,
+        activePresetId: entry.id,
+      });
+      cloudPresetBridge.onCreatePreset(entry);
+    } else {
+      writeLocalCustomPresets(next);
+      set({
+        customPresets: next,
+        activePresetId: entry.id,
+      });
+    }
   },
 
   applyCustomPreset: (presetId) => {
@@ -546,12 +644,69 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
   deleteCustomPreset: (presetId) =>
     set((state) => {
       const next = state.customPresets.filter((p) => p.id !== presetId);
-      writeCustomPresets(next);
+      if (cloudPresetBridge?.isAuthenticated()) {
+        cloudPresetBridge.onDeletePreset(presetId);
+      } else {
+        writeLocalCustomPresets(next);
+      }
       return {
         customPresets: next,
         activePresetId:
           state.activePresetId === presetId ? null : state.activePresetId,
       };
+    }),
+
+  setCustomPresetsFromCloud: (presets) =>
+    set((state) => ({
+      customPresets: presets,
+      activePresetId:
+        state.activePresetId &&
+        !PACKAGING_PRESETS.some((p) => p.id === state.activePresetId) &&
+        !presets.some((p) => p.id === state.activePresetId)
+          ? null
+          : state.activePresetId,
+    })),
+
+  replaceCustomPresetId: (tempId, realId) =>
+    set((state) => ({
+      customPresets: state.customPresets.map((p) =>
+        p.id === tempId ? { ...p, id: realId } : p
+      ),
+      activePresetId:
+        state.activePresetId === tempId ? realId : state.activePresetId,
+    })),
+
+  applyCloudPreferences: (prefs) =>
+    set((state) => {
+      const next: Partial<PackagingState> = {};
+      if (typeof prefs.studioBg === 'string' && /^#[0-9a-fA-F]{6}$/.test(prefs.studioBg)) {
+        next.studioBg = prefs.studioBg;
+      }
+      if (typeof prefs.showFloorGrid === 'boolean') {
+        next.showFloorGrid = prefs.showFloorGrid;
+      }
+      if (typeof prefs.showDimensionGuides === 'boolean') {
+        next.showDimensionGuides = prefs.showDimensionGuides;
+      }
+      if (prefs.lastFormatId) {
+        const fmt = getPackagingFormat(prefs.lastFormatId);
+        next.formatId = fmt.id;
+        if (prefs.lastDimensions) {
+          next.dimensions = clampDimensionsForFormat(fmt.id, prefs.lastDimensions);
+        } else {
+          next.dimensions = { ...fmt.defaultDimensions };
+        }
+        next.activePresetId = null;
+        next.cameraRequest = {
+          preset: state.viewMode === 'dieline' ? 'top' : 'iso',
+          nonce: (state.cameraRequest?.nonce ?? 0) + 1,
+        };
+      }
+      if (prefs.onboardingCompleted === true) {
+        markOnboardingCompleted();
+        next.onboardingActive = false;
+      }
+      return next;
     }),
 
   setViewMode: (mode) => {
@@ -663,8 +818,35 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
   },
 
   setLeftTab: (leftTab) => set({ leftTab }),
+  setLeftPanelCollapsed: (leftPanelCollapsed) => set({ leftPanelCollapsed }),
+  setRightPanelCollapsed: (rightPanelCollapsed) => set({ rightPanelCollapsed }),
+  toggleBothPanels: () =>
+    set((state) => {
+      const bothCollapsed =
+        state.leftPanelCollapsed && state.rightPanelCollapsed;
+      return {
+        leftPanelCollapsed: !bothCollapsed,
+        rightPanelCollapsed: !bothCollapsed,
+      };
+    }),
   setShowFloorGrid: (showFloorGrid) => set({ showFloorGrid }),
   setShowDimensionGuides: (showDimensionGuides) => set({ showDimensionGuides }),
+  toggleGridAndCallouts: () =>
+    set((state) => {
+      const anyActive = state.showFloorGrid || state.showDimensionGuides;
+      return {
+        showFloorGrid: !anyActive,
+        showDimensionGuides: !anyActive,
+      };
+    }),
+  setIsExportingPng: (isExportingPng) => set({ isExportingPng }),
+  startOnboarding: () => set({ onboardingActive: true, onboardingStep: 0 }),
+  setOnboardingStep: (step) =>
+    set({ onboardingStep: Math.max(0, Math.min(6, step)) }),
+  completeOnboarding: () => {
+    markOnboardingCompleted();
+    set({ onboardingActive: false });
+  },
 
   requestCameraPreset: (preset) =>
     set((state) => ({
