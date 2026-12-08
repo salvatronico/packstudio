@@ -17,8 +17,20 @@ export type InkMode = 'opaque' | 'direct';
 export type ViewMode = '3d' | 'dieline';
 export type LeftPanelTab = 'presets' | 'create';
 export type CameraPreset = 'iso' | 'front' | 'back' | 'side' | 'top';
-export type AppScreen = 'home' | 'transitioning' | 'studio';
+export type AppScreen = 'home' | 'transitioning' | 'studio' | 'presentation';
 export type TransitionDirection = 'to-studio' | 'to-home';
+export type PresentationSceneId =
+  | 'wood-park'
+  | 'concrete-urban'
+  | 'travertine-editorial'
+  | 'minimal-gallery';
+export type PresentationLightingId =
+  | 'noon'
+  | 'golden-hour'
+  | 'morning'
+  | 'studio-dramatic';
+export type PresentationAspectRatio = 'free' | '16:9' | '4:5' | '1:1' | '9:16';
+export type PresentationPanelTab = 'scene3d' | 'ai';
 
 export interface UploadedTexture {
   url: string;
@@ -403,10 +415,33 @@ interface PackagingState {
   onboardingStep: number;
   cameraRequest: { preset: CameraPreset; nonce: number } | null;
 
+  // Presentation Mode state
+  presentationScene: PresentationSceneId;
+  presentationLighting: PresentationLightingId;
+  presentationSunAngle: number; // 0..360 deg
+  presentationLightIntensity: number; // 0.4..1.8
+  presentationEnvShadows: boolean;
+  presentationAspect: PresentationAspectRatio;
+  presentationPanelTab: PresentationPanelTab;
+  presentationPanelCollapsed: boolean;
+  presentationAiPrompt: string;
+  prePresentationFoldState: { foldProgress: number; viewMode: ViewMode } | null;
+
   // Actions
   enterStudio: () => void;
   jumpToStudioDirect: () => void;
   returnToHome: () => void;
+  enterPresentation: () => void;
+  exitPresentation: () => void;
+  setPresentationScene: (scene: PresentationSceneId) => void;
+  setPresentationLighting: (lighting: PresentationLightingId) => void;
+  setPresentationSunAngle: (angle: number) => void;
+  setPresentationLightIntensity: (intensity: number) => void;
+  setPresentationEnvShadows: (enabled: boolean) => void;
+  setPresentationAspect: (aspect: PresentationAspectRatio) => void;
+  setPresentationPanelTab: (tab: PresentationPanelTab) => void;
+  setPresentationPanelCollapsed: (collapsed: boolean) => void;
+  setPresentationAiPrompt: (prompt: string) => void;
   setFormat: (formatId: PackagingFormatId) => void;
   setDimension: (key: keyof PackagingDimensions, value: number) => void;
   setDimensions: (dims: Partial<PackagingDimensions>, autoFrame?: boolean) => void;
@@ -473,6 +508,18 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
   onboardingStep: 0,
   cameraRequest: null,
 
+  presentationScene: 'wood-park',
+  presentationLighting: 'golden-hour',
+  presentationSunAngle: 38,
+  presentationLightIntensity: 1.0,
+  presentationEnvShadows: true,
+  presentationAspect: 'free',
+  presentationPanelTab: 'scene3d',
+  presentationPanelCollapsed: false,
+  presentationAiPrompt:
+    'Sobre una mesa de madera natural en un parque soleado, árboles verdes y luz filtrada con bokeh suave de fondo, fotografía comercial de producto, lente 85mm f/1.8.',
+  prePresentationFoldState: null,
+
   enterStudio: () => {
     const state = get();
     if (state.appScreen === 'studio') return;
@@ -537,6 +584,60 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
       set({ appScreen: 'home' });
     }, 620);
   },
+
+  enterPresentation: () => {
+    const state = get();
+    if (state.appScreen === 'presentation') return;
+    cancelActiveScreenTimer();
+    const savedFold = {
+      foldProgress: state.foldProgress,
+      viewMode: state.viewMode,
+    };
+    set({
+      appScreen: 'presentation',
+      onboardingActive: false,
+      prePresentationFoldState: savedFold,
+    });
+    // Smoothly fold to 100% assembled 3D packaging and frame editorial 3/4 view
+    get().animateToViewMode('3d', 750);
+  },
+
+  exitPresentation: () => {
+    const state = get();
+    if (state.appScreen !== 'presentation') return;
+    cancelActiveFoldAnimation();
+    const prev = state.prePresentationFoldState;
+    const nextViewMode = prev?.viewMode ?? '3d';
+    const nextFold = prev?.foldProgress ?? 1;
+    set((s) => ({
+      appScreen: 'studio',
+      viewMode: nextViewMode,
+      foldProgress: nextFold,
+      isAnimatingFold: false,
+      prePresentationFoldState: null,
+      cameraRequest: {
+        preset: nextViewMode === 'dieline' ? 'top' : 'iso',
+        nonce: (s.cameraRequest?.nonce ?? 0) + 1,
+      },
+    }));
+  },
+
+  setPresentationScene: (presentationScene) => set({ presentationScene }),
+  setPresentationLighting: (presentationLighting) => set({ presentationLighting }),
+  setPresentationSunAngle: (angle) =>
+    set({ presentationSunAngle: ((angle % 360) + 360) % 360 }),
+  setPresentationLightIntensity: (intensity) =>
+    set({
+      presentationLightIntensity: Math.min(1.8, Math.max(0.4, intensity)),
+    }),
+  setPresentationEnvShadows: (presentationEnvShadows) =>
+    set({ presentationEnvShadows }),
+  setPresentationAspect: (presentationAspect) => set({ presentationAspect }),
+  setPresentationPanelTab: (presentationPanelTab) => set({ presentationPanelTab }),
+  setPresentationPanelCollapsed: (presentationPanelCollapsed) =>
+    set({ presentationPanelCollapsed }),
+  setPresentationAiPrompt: (presentationAiPrompt) =>
+    set({ presentationAiPrompt }),
 
   setFormat: (formatId) => {
     const fmt = getPackagingFormat(formatId);

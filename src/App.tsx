@@ -6,6 +6,9 @@ import { RightInspector } from './components/RightInspector';
 import { HomeOverlay } from './components/HomeOverlay';
 import { OnboardingTour } from './components/OnboardingTour';
 import { AuthModal } from './components/AuthModal';
+import { PresentationTopBar } from './components/PresentationTopBar';
+import { PresentationPanel } from './components/PresentationPanel';
+import { PresentationFrameOverlay } from './components/PresentationFrameOverlay';
 import { StudioScene } from './scene/StudioScene';
 import { usePackagingStore } from './store/usePackagingStore';
 import { useAuthStore } from './store/useAuthStore';
@@ -18,6 +21,7 @@ export function App() {
     (s) => s.dismissOAuthErrorBanner
   );
   const isStudio = appScreen === 'studio';
+  const isPresentation = appScreen === 'presentation';
 
   useEffect(() => {
     initAuth();
@@ -62,6 +66,31 @@ export function App() {
         }`}
       >
         <RightInspector />
+      </div>
+
+      {/* Presentation Mode: Minimalist Top Bar (slides from top) */}
+      <div
+        className={`fixed top-0 left-0 right-0 z-40 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isPresentation
+            ? 'translate-y-0 pointer-events-auto'
+            : '-translate-y-full pointer-events-none'
+        }`}
+      >
+        <PresentationTopBar />
+      </div>
+
+      {/* Presentation Mode: Photographic Aspect-Ratio Framing Matte Overlay */}
+      <PresentationFrameOverlay />
+
+      {/* Presentation Mode: Collapsible 2-Tab Right Panel (slides from right) */}
+      <div
+        className={`fixed top-12 bottom-0 right-0 z-30 transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          isPresentation
+            ? 'translate-x-0 pointer-events-auto'
+            : 'translate-x-full pointer-events-none'
+        }`}
+      >
+        <PresentationPanel />
       </div>
 
       {/* Interactive First-Time Studio Onboarding Tour */}

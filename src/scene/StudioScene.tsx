@@ -34,14 +34,21 @@ import { PackagingRenderer } from './PackagingRenderer';
 import { HomeShowcase3D } from '../components/HomeShowcase3D';
 import { DimensionCallouts3D } from '../components/DimensionCallouts3D';
 import { CanvasQuickDimsPopover } from '../components/CanvasQuickDimsPopover';
+import { PresentationStage3D } from '../components/PresentationStage3D';
 import {
+  computeAspectCropRect,
+  registerPresentationCaptureHandlers,
   registerStudioCaptureHandler,
   type PngCaptureOptions,
+  type PresentationPhotoOptions,
+  type ProductCutoutOptions,
+  type ProductCutoutResult,
 } from '../utils/studioCaptureBridge';
 
 const HOME_GALLERY_BG = '#f8f9fa';
 const LEFT_PANEL_EXPANDED_W = 240;
 const RIGHT_PANEL_EXPANDED_W = 260;
+const PRESENTATION_PANEL_EXPANDED_W = 290;
 const COLLAPSED_PANEL_W = 44;
 const TOP_BAR_H = 48;
 
@@ -135,7 +142,13 @@ function StudioSoftboxEnvironment({ effectiveBg }: { effectiveBg: string }) {
  * Smoothly animates scene background & fog color between gallery-white Home (#f8f9fa)
  * and the user's selected studioBg without any visual jump.
  */
-function AnimatedAtmosphere({ targetBg }: { targetBg: string }) {
+function AnimatedAtmosphere({
+  targetBg,
+  disableFog,
+}: {
+  targetBg: string;
+  disableFog: boolean;
+}) {
   const { scene } = useThree();
   const currentColorRef = useRef(new THREE.Color(targetBg));
   const targetColorRef = useRef(new THREE.Color(targetBg));
@@ -146,8 +159,8 @@ function AnimatedAtmosphere({ targetBg }: { targetBg: string }) {
 
   useEffect(() => {
     scene.background = currentColorRef.current;
-    scene.fog = new THREE.Fog(currentColorRef.current, 18, 46);
-  }, [scene]);
+    scene.fog = disableFog ? null : new THREE.Fog(currentColorRef.current, 18, 46);
+  }, [scene, disableFog]);
 
   useFrame((_, delta) => {
     const step = 1 - Math.exp(-6.5 * Math.min(delta, 0.05));
@@ -155,7 +168,7 @@ function AnimatedAtmosphere({ targetBg }: { targetBg: string }) {
     if (scene.background instanceof THREE.Color) {
       scene.background.copy(currentColorRef.current);
     }
-    if (scene.fog instanceof THREE.Fog) {
+    if (!disableFog && scene.fog instanceof THREE.Fog) {
       scene.fog.color.copy(currentColorRef.current);
     }
   });
@@ -170,12 +183,15 @@ function StudioHeroReveal({ children }: { children: ReactNode }) {
   const appScreen = usePackagingStore((s) => s.appScreen);
   const transitionDirection = usePackagingStore((s) => s.transitionDirection);
   const groupRef = useRef<THREE.Group>(null);
-  const progressRef = useRef(appScreen === 'studio' ? 1 : 0);
+  const progressRef = useRef(
+    appScreen === 'studio' || appScreen === 'presentation' ? 1 : 0
+  );
 
   useFrame((_, delta) => {
     const dt = Math.min(delta, 0.05);
     const target =
       appScreen === 'studio' ||
+      appScreen === 'presentation' ||
       (appScreen === 'transitioning' && transitionDirection === 'to-studio')
         ? 1
         : 0;
@@ -380,8 +396,141 @@ function StudioCaptureController({
       }
     };
 
+    const presentationPhotoHandler = async (opts: PresentationPhotoOptions) => {
+      const store = usePackagingStore.getState();
+      const rightW = store.presentationPanelCollapsed
+        ? COLLAPSED_PANEL_W
+        : PRESENTATION_PANEL_EXPANDED_W;
+      const availW = Math.max(200, size.width - rightW);
+      const availH = Math.max(200, size.height - TOP_BAR_H);
+      const crop = computeAspectCropRect(availW, availH, opts.aspect, 28);
+
+      const prevDpr = gl.getPixelRatio();
+      store.setIsExportingPng(true);
+      try {
+        const maxSide = Math.max(size.width, size.height, 1);
+        const dpr = Math.max(1, Math.min(opts.scale, 4096 / maxSide));
+        gl.setPixelRatio(dpr);
+        gl.setSize(size.width, size.height, false);
+        gl.render(scene, camera);
+
+        const sx = Math.round(crop.x * dpr);
+        const sy = Math.round((TOP_BAR_H + crop.y) * dpr);
+        const sw = Math.max(1, Math.round(crop.width * dpr));
+        const sh = Math.max(1, Math.round(crop.height * dpr));
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = sw;
+        outCanvas.height = sh;
+        const ctx = outCanvas.getContext('2d')!;
+        ctx.drawImage(gl.domElement, sx, sy, sw, sh, 0, 0, sw, sh);
+
+        const link = document.createElement('a');
+        link.href = outCanvas.toDataURL('image/png');
+        link.download = opts.filename;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+      } finally {
+        gl.setPixelRatio(prevDpr);
+        gl.setSize(size.width, size.height, false);
+        gl.render(scene, camera);
+        usePackagingStore.getState().setIsExportingPng(false);
+      }
+    };
+
+    const productCutoutHandler = async (
+      opts?: ProductCutoutOptions
+    ): Promise<ProductCutoutResult> => {
+      const store = usePackagingStore.getState();
+      const scale = opts?.scale ?? 2;
+      const aspect = opts?.aspect ?? store.presentationAspect;
+      const rightW = store.presentationPanelCollapsed
+        ? COLLAPSED_PANEL_W
+        : PRESENTATION_PANEL_EXPANDED_W;
+      const availW = Math.max(200, size.width - rightW);
+      const availH = Math.max(200, size.height - TOP_BAR_H);
+      const crop = computeAspectCropRect(availW, availH, aspect, 28);
+
+      const prevDpr = gl.getPixelRatio();
+      const prevBg = scene.background;
+      const prevFog = scene.fog;
+      const prevClearColor = new THREE.Color();
+      gl.getClearColor(prevClearColor);
+      const prevClearAlpha = gl.getClearAlpha();
+
+      const stageEnvObj = scene.getObjectByName('presentation-stage-env');
+      const prevStageEnvVisible = stageEnvObj?.visible ?? true;
+      const prevFloorVisible = cycloramaMeshRef.current?.visible ?? true;
+      const prevGridVisible = gridGroupRef.current?.visible ?? true;
+      const calloutsObj = scene.getObjectByName('dimension-callouts-3d');
+      const prevCalloutsVisible = calloutsObj?.visible ?? true;
+
+      store.setIsExportingPng(true);
+      try {
+        const maxSide = Math.max(size.width, size.height, 1);
+        const dpr = Math.max(1, Math.min(scale, 4096 / maxSide));
+        gl.setPixelRatio(dpr);
+        gl.setSize(size.width, size.height, false);
+
+        // Keep Presentation lights active on the packaging, hide stage surface/dome & background
+        scene.background = null;
+        scene.fog = null;
+        gl.setClearColor(0x000000, 0);
+        if (stageEnvObj) stageEnvObj.visible = false;
+        if (cycloramaMeshRef.current) cycloramaMeshRef.current.visible = false;
+        if (gridGroupRef.current) gridGroupRef.current.visible = false;
+        if (calloutsObj) calloutsObj.visible = false;
+
+        gl.render(scene, camera);
+
+        const sx = Math.round(crop.x * dpr);
+        const sy = Math.round((TOP_BAR_H + crop.y) * dpr);
+        const sw = Math.max(1, Math.round(crop.width * dpr));
+        const sh = Math.max(1, Math.round(crop.height * dpr));
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = sw;
+        outCanvas.height = sh;
+        const ctx = outCanvas.getContext('2d')!;
+        ctx.drawImage(gl.domElement, sx, sy, sw, sh, 0, 0, sw, sh);
+
+        const dataUrl = outCanvas.toDataURL('image/png');
+        const base64 = dataUrl.split(',')[1] ?? '';
+        const blob = await new Promise<Blob>((resolve, reject) => {
+          outCanvas.toBlob((b) => {
+            if (b) resolve(b);
+            else reject(new Error('Failed to encode PNG cutout blob'));
+          }, 'image/png');
+        });
+
+        return { dataUrl, base64, blob, width: sw, height: sh };
+      } finally {
+        scene.background = prevBg;
+        scene.fog = prevFog;
+        gl.setClearColor(prevClearColor, prevClearAlpha);
+        if (stageEnvObj) stageEnvObj.visible = prevStageEnvVisible;
+        if (cycloramaMeshRef.current)
+          cycloramaMeshRef.current.visible = prevFloorVisible;
+        if (gridGroupRef.current) gridGroupRef.current.visible = prevGridVisible;
+        if (calloutsObj) calloutsObj.visible = prevCalloutsVisible;
+
+        gl.setPixelRatio(prevDpr);
+        gl.setSize(size.width, size.height, false);
+        gl.render(scene, camera);
+        usePackagingStore.getState().setIsExportingPng(false);
+      }
+    };
+
     registerStudioCaptureHandler(handler);
-    return () => registerStudioCaptureHandler(null);
+    registerPresentationCaptureHandlers(
+      presentationPhotoHandler,
+      productCutoutHandler
+    );
+    return () => {
+      registerStudioCaptureHandler(null);
+      registerPresentationCaptureHandlers(null, null);
+    };
   }, [gl, scene, camera, size, cycloramaMeshRef, gridGroupRef]);
 
   return null;
@@ -401,6 +550,9 @@ function CameraController() {
   const dimensions = usePackagingStore((s) => s.dimensions);
   const leftPanelCollapsed = usePackagingStore((s) => s.leftPanelCollapsed);
   const rightPanelCollapsed = usePackagingStore((s) => s.rightPanelCollapsed);
+  const presentationPanelCollapsed = usePackagingStore(
+    (s) => s.presentationPanelCollapsed
+  );
   const { camera, controls, size } = useThree();
 
   const targetPos = useRef<THREE.Vector3 | null>(null);
@@ -428,10 +580,19 @@ function CameraController() {
     const h = dimensions.height * MM_TO_UNITS;
     const d = dimensions.depth * MM_TO_UNITS;
 
-    const leftW = leftPanelCollapsed ? COLLAPSED_PANEL_W : LEFT_PANEL_EXPANDED_W;
-    const rightW = rightPanelCollapsed
-      ? COLLAPSED_PANEL_W
-      : RIGHT_PANEL_EXPANDED_W;
+    const isPres = appScreen === 'presentation';
+    const leftW = isPres
+      ? 0
+      : leftPanelCollapsed
+        ? COLLAPSED_PANEL_W
+        : LEFT_PANEL_EXPANDED_W;
+    const rightW = isPres
+      ? presentationPanelCollapsed
+        ? COLLAPSED_PANEL_W
+        : PRESENTATION_PANEL_EXPANDED_W
+      : rightPanelCollapsed
+        ? COLLAPSED_PANEL_W
+        : RIGHT_PANEL_EXPANDED_W;
 
     const visibleW = Math.max(300, size.width - leftW - rightW);
     const visibleH = Math.max(300, size.height - TOP_BAR_H);
@@ -560,13 +721,23 @@ function CameraController() {
     const persp = camera as THREE.PerspectiveCamera;
 
     // Smooth optical frustum centering inside unobstructed space between sidebars
+    const isPres = appScreen === 'presentation';
     const isStudioOrEntering =
       appScreen === 'studio' ||
+      isPres ||
       (appScreen === 'transitioning' && transitionDirection === 'to-studio');
-    const leftW = leftPanelCollapsed ? COLLAPSED_PANEL_W : LEFT_PANEL_EXPANDED_W;
-    const rightW = rightPanelCollapsed
-      ? COLLAPSED_PANEL_W
-      : RIGHT_PANEL_EXPANDED_W;
+    const leftW = isPres
+      ? 0
+      : leftPanelCollapsed
+        ? COLLAPSED_PANEL_W
+        : LEFT_PANEL_EXPANDED_W;
+    const rightW = isPres
+      ? presentationPanelCollapsed
+        ? COLLAPSED_PANEL_W
+        : PRESENTATION_PANEL_EXPANDED_W
+      : rightPanelCollapsed
+        ? COLLAPSED_PANEL_W
+        : RIGHT_PANEL_EXPANDED_W;
 
     const desiredOffsetX = isStudioOrEntering ? (rightW - leftW) * 0.5 : 0;
     const desiredOffsetY = isStudioOrEntering ? -TOP_BAR_H * 0.5 : 0;
@@ -673,9 +844,12 @@ export function StudioScene() {
 
   const isStudio = appScreen === 'studio';
   const isHome = appScreen === 'home';
-  const showHomeCollection = appScreen !== 'studio';
+  const isPresentation = appScreen === 'presentation';
+  const showHomeCollection =
+    appScreen === 'home' || appScreen === 'transitioning';
   const showStudioHero =
     appScreen === 'studio' ||
+    appScreen === 'presentation' ||
     (appScreen === 'transitioning' && transitionDirection === 'to-studio');
 
   const effectiveBg =
@@ -742,6 +916,14 @@ export function StudioScene() {
         if (e.key === 'Enter') {
           e.preventDefault();
           state.enterStudio();
+        }
+        return;
+      }
+
+      if (state.appScreen === 'presentation') {
+        if (e.key === '\\') {
+          e.preventDefault();
+          state.setPresentationPanelCollapsed(!state.presentationPanelCollapsed);
         }
         return;
       }
@@ -873,47 +1055,57 @@ export function StudioScene() {
           toneMappingExposure: 1.05,
         }}
       >
-        <AnimatedAtmosphere targetBg={effectiveBg} />
+        <AnimatedAtmosphere targetBg={effectiveBg} disableFog={isPresentation} />
 
-        <hemisphereLight
-          args={['#ffffff', hemiGroundColor, isLightBg ? 0.8 : 0.54]}
-        />
-        <directionalLight
-          position={[-5.2, 8.8, -5.0]}
-          intensity={1.18}
-          color="#fffcf7"
-          castShadow
-          shadow-mapSize={[2048, 2048]}
-          shadow-camera-near={1}
-          shadow-camera-far={44}
-          shadow-camera-left={-11}
-          shadow-camera-right={11}
-          shadow-camera-top={11}
-          shadow-camera-bottom={-11}
-          shadow-bias={-0.0002}
-          shadow-normalBias={0.02}
-          shadow-radius={4}
-        />
+        {/* Standard Studio / Home Lights & Softboxes (cleanly swapped out during Presentation Mode) */}
+        {!isPresentation && (
+          <>
+            <hemisphereLight
+              args={['#ffffff', hemiGroundColor, isLightBg ? 0.8 : 0.54]}
+            />
+            <directionalLight
+              position={[-5.2, 8.8, -5.0]}
+              intensity={1.18}
+              color="#fffcf7"
+              castShadow
+              shadow-mapSize={[2048, 2048]}
+              shadow-camera-near={1}
+              shadow-camera-far={44}
+              shadow-camera-left={-11}
+              shadow-camera-right={11}
+              shadow-camera-top={11}
+              shadow-camera-bottom={-11}
+              shadow-bias={-0.0002}
+              shadow-normalBias={0.02}
+              shadow-radius={4}
+            />
 
-        <StudioSoftboxEnvironment effectiveBg={effectiveBg} />
+            <StudioSoftboxEnvironment effectiveBg={effectiveBg} />
+          </>
+        )}
 
-        {/* Home All-White Sculptural Collection (cleanly unmounted when appScreen === 'studio') */}
+        {/* Dedicated 3D Photoshoot Stage (cleanly unmounts outside Presentation Mode) */}
+        {isPresentation && <PresentationStage3D />}
+
+        {/* Home All-White Sculptural Collection (cleanly unmounted in Studio & Presentation) */}
         {showHomeCollection && <HomeShowcase3D />}
 
-        {/* Studio Active Packaging Renderer */}
+        {/* Studio / Presentation Active Packaging Renderer */}
         {showStudioHero && (
           <StudioHeroReveal>
             <PackagingRenderer isLightBg={isLightBg} />
           </StudioHeroReveal>
         )}
 
-        {/* Infinite Perspective Cyclorama Studio Floor + Dual Shadows */}
-        <InfiniteStudioFloor
-          effectiveBg={effectiveBg}
-          isLightBg={isLightBg}
-          shadowScale={shadowScale}
-          cycloramaMeshRef={cycloramaMeshRef}
-        />
+        {/* Infinite Perspective Cyclorama Studio Floor (hidden in Presentation Mode) */}
+        {!isPresentation && (
+          <InfiniteStudioFloor
+            effectiveBg={effectiveBg}
+            isLightBg={isLightBg}
+            shadowScale={shadowScale}
+            cycloramaMeshRef={cycloramaMeshRef}
+          />
+        )}
 
         {/* Compact Architectural Reference Grid (10mm minor cells, 50mm major sections) */}
         <group ref={gridGroupRef}>
@@ -937,7 +1129,7 @@ export function StudioScene() {
         {/* Architectural Millimeter Dimension Callouts (3D Armado & Troquel Plano) */}
         <DimensionCallouts3D isLightBg={isLightBg} />
 
-        {/* Interactive OrbitControls in both Home (damped orbit + zoom + gentle idle drift) & Studio */}
+        {/* Interactive OrbitControls in Home, Studio & Presentation */}
         <OrbitControls
           makeDefault
           enabled={appScreen !== 'transitioning'}
@@ -948,9 +1140,15 @@ export function StudioScene() {
           autoRotateSpeed={0.35}
           target={[0, 0.56, -0.1]}
           minPolarAngle={isHome ? Math.PI * 0.16 : 0.05}
-          maxPolarAngle={isHome ? Math.PI / 2 - 0.045 : Math.PI / 2 - 0.03}
+          maxPolarAngle={
+            isPresentation
+              ? Math.PI / 2 - 0.06
+              : isHome
+                ? Math.PI / 2 - 0.045
+                : Math.PI / 2 - 0.03
+          }
           minDistance={isHome ? 5.2 : 0.65}
-          maxDistance={isHome ? 18.5 : 36}
+          maxDistance={isHome ? 18.5 : isPresentation ? 18 : 36}
           onStart={() => {
             if (homeDriftResumeTimerRef.current !== null) {
               window.clearTimeout(homeDriftResumeTimerRef.current);
