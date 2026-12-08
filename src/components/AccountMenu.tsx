@@ -6,6 +6,7 @@ import {
   CloudOff,
   Loader2,
   LogOut,
+  RefreshCw,
   User as UserIcon,
 } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
@@ -28,7 +29,9 @@ export function AccountMenu({ variant }: AccountMenuProps) {
   const user = useAuthStore((s) => s.user);
   const profile = useAuthStore((s) => s.profile);
   const syncStatus = useAuthStore((s) => s.syncStatus);
+  const syncError = useAuthStore((s) => s.syncError);
   const openAuthModal = useAuthStore((s) => s.openAuthModal);
+  const retrySync = useAuthStore((s) => s.retrySync);
   const signOut = useAuthStore((s) => s.signOut);
   const customPresetsCount = usePackagingStore((s) => s.customPresets.length);
 
@@ -237,7 +240,34 @@ export function AccountMenu({ variant }: AccountMenuProps) {
                   }`}
                 />
               )}
+              {syncStatus === 'error' && (
+                <button
+                  type="button"
+                  onClick={() => void retrySync()}
+                  className={`flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
+                    isHome
+                      ? 'bg-amber-50 text-amber-700 hover:bg-amber-100'
+                      : 'bg-amber-500/15 text-amber-300 hover:bg-amber-500/25'
+                  }`}
+                >
+                  <RefreshCw className="h-2.5 w-2.5" />
+                  <span>Reintentar</span>
+                </button>
+              )}
             </div>
+
+            {syncStatus === 'error' && syncError && (
+              <p
+                title={syncError}
+                className={`line-clamp-2 rounded px-2 py-1 text-[10px] leading-snug ${
+                  isHome
+                    ? 'bg-amber-50 text-amber-800 border border-amber-200/80'
+                    : 'bg-amber-500/10 text-amber-200/90 border border-amber-500/20'
+                }`}
+              >
+                {syncError}
+              </p>
+            )}
 
             <div
               className={`flex items-center justify-between ${

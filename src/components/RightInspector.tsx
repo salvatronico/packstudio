@@ -13,12 +13,15 @@ import {
   Palette,
   PanelRightClose,
   PanelRightOpen,
+  Plus,
   RefreshCw,
   Ruler,
+  Save,
   Sparkles,
   Trash2,
   Upload,
   Wand2,
+  X,
 } from 'lucide-react';
 import {
   MATERIAL_CONFIGS,
@@ -83,13 +86,28 @@ export function RightInspector() {
   const setUploadedTexture = usePackagingStore((s) => s.setUploadedTexture);
   const loadArtworkFile = usePackagingStore((s) => s.loadArtworkFile);
   const loadSampleArtwork = usePackagingStore((s) => s.loadSampleArtwork);
+  const saveCustomPreset = usePackagingStore((s) => s.saveCustomPreset);
   const setRightPanelCollapsed = usePackagingStore(
     (s) => s.setRightPanelCollapsed
   );
 
   const [hexDraft, setHexDraft] = useState(studioBg.toUpperCase());
   const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [saveInlineOpen, setSaveInlineOpen] = useState(false);
+  const [inlinePresetName, setInlinePresetName] = useState('');
+  const [inlineSavedToast, setInlineSavedToast] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const inlinePresetInputRef = useRef<HTMLInputElement>(null);
+
+  const handleSaveInlinePreset = () => {
+    const trimmed = inlinePresetName.trim();
+    if (!trimmed) return;
+    saveCustomPreset(trimmed);
+    setInlinePresetName('');
+    setSaveInlineOpen(false);
+    setInlineSavedToast(true);
+    window.setTimeout(() => setInlineSavedToast(false), 2000);
+  };
 
   const expandAndFocusSection = (sectionId: string) => {
     setRightPanelCollapsed(false);
@@ -314,6 +332,77 @@ export function RightInspector() {
               isDecimal
               onChange={(v) => setDimension('thickness', v)}
             />
+          </div>
+
+          {/* Compact Inline Save Preset Control */}
+          <div className="mt-2.5 pt-2 border-t border-[#313136]">
+            {saveInlineOpen ? (
+              <div className="flex items-center gap-1">
+                <input
+                  ref={inlinePresetInputRef}
+                  type="text"
+                  maxLength={42}
+                  value={inlinePresetName}
+                  onChange={(e) => setInlinePresetName(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') handleSaveInlinePreset();
+                    if (e.key === 'Escape') {
+                      setSaveInlineOpen(false);
+                      setInlinePresetName('');
+                    }
+                  }}
+                  placeholder="Nombre del preset..."
+                  className="h-7 min-w-0 flex-1 rounded-[5px] border border-[#0d99ff]/70 bg-[#1a1a1d] px-2 text-[11px] text-[#ececec] placeholder:text-[#6a6a72] outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={handleSaveInlinePreset}
+                  disabled={!inlinePresetName.trim()}
+                  title="Guardar en Mis Presets"
+                  className="flex h-7 shrink-0 cursor-pointer items-center gap-1 rounded-[5px] bg-[#0d99ff] px-2 text-[10.5px] font-semibold text-white transition-colors hover:bg-[#0088ee] disabled:cursor-not-allowed disabled:opacity-45"
+                >
+                  <Save className="h-3 w-3" />
+                  <span>Guardar</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSaveInlineOpen(false);
+                    setInlinePresetName('');
+                  }}
+                  title="Cancelar"
+                  aria-label="Cancelar"
+                  className="flex h-7 w-6 shrink-0 cursor-pointer items-center justify-center rounded-[5px] text-[#8a8a94] hover:bg-[#323238] hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  setSaveInlineOpen(true);
+                  window.setTimeout(() => inlinePresetInputRef.current?.focus(), 20);
+                }}
+                className={`flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-[5px] border text-[11px] font-medium transition-colors ${
+                  inlineSavedToast
+                    ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
+                    : 'border-[#36363c] bg-[#1e1e22] text-[#c8c8d0] hover:border-[#0d99ff]/60 hover:bg-[#28282e] hover:text-white'
+                }`}
+              >
+                {inlineSavedToast ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    <span>Guardado en Mis Presets</span>
+                  </>
+                ) : (
+                  <>
+                    <Plus className="h-3.5 w-3.5 text-[#0d99ff]" />
+                    <span>Guardar como preset</span>
+                  </>
+                )}
+              </button>
+            )}
           </div>
         </section>
 

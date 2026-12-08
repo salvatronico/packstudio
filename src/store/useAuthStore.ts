@@ -10,6 +10,7 @@ import {
   type CloudUserPreferences,
   type CustomPreset,
   type FinishType,
+  type InkMode,
   type MaterialType,
   type PackagingDimensions,
   type PackagingFormatId,
@@ -39,6 +40,7 @@ interface DbPresetRow {
   dimensions: PackagingDimensions;
   material: string;
   finish: string;
+  ink_mode?: string | null;
   created_at: string;
 }
 
@@ -68,6 +70,7 @@ function mapRowToPreset(row: DbPresetRow): CustomPreset {
     dimensions: row.dimensions,
     material: (row.material as MaterialType) || 'white-cardboard',
     finish: (row.finish as FinishType) || 'matte',
+    inkMode: (row.ink_mode as InkMode | undefined) || 'opaque',
     createdAt: row.created_at ? Date.parse(row.created_at) : Date.now(),
   };
 }
@@ -87,6 +90,35 @@ function buildFallbackProfile(user: User): UserProfile {
       null,
     plan: 'Free',
   };
+}
+
+function buildCurrentPreferences(): CloudUserPreferences {
+  const ps = usePackagingStore.getState();
+  let onboardingCompleted = false;
+  try {
+    onboardingCompleted =
+      window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true';
+  } catch {
+    onboardingCompleted = false;
+  }
+
+  return {
+    studioBg: ps.studioBg,
+    showFloorGrid: ps.showFloorGrid,
+    showDimensionGuides: ps.showDimensionGuides,
+    lastFormatId: ps.formatId,
+    lastDimensions: ps.dimensions,
+    onboardingCompleted,
+  };
+}
+
+function formatSupabaseError(err: unknown): string {
+  if (!err) return 'Error desconocido de sincronización';
+  if (typeof err === 'string') return err;
+  if (typeof err === 'object' && 'message' in err && typeof (err as { message?: unknown }).message === 'string') {
+    return (err as { message: string }).message;
+  }
+  return 'Error al sincronizar con Supabase';
 }
 
 /**
@@ -170,12 +202,15 @@ let prefSyncTimerId: number | null = null;
 let authInitialized = false;
 let hydratedUserId: string | null = null;
 let hydratingUserId: string | null = null;
+let activeHydrateFn: ((user: User, force?: boolean) => Promise<void>) | null =
+  null;
 
 interface AuthState {
   user: User | null;
   profile: UserProfile | null;
   isLoading: boolean;
   syncStatus: SyncStatus;
+  syncError: string | null;
   authModalOpen: boolean;
   authError: string | null;
   oauthErrorBanner: OAuthErrorBanner | null;
@@ -184,6 +219,7 @@ interface AuthState {
   closeAuthModal: () => void;
   dismissOAuthErrorBanner: () => void;
   initAuth: () => void;
+  retrySync: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
   signOut: () => Promise<void>;
   syncCreatePreset: (preset: CustomPreset) => Promise<void>;
@@ -196,6 +232,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   profile: null,
   isLoading: isSupabaseConfigured,
   syncStatus: 'idle',
+  syncError: null,
   authModalOpen: false,
   authError: null,
   oauthErrorBanner: null,
@@ -203,6 +240,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   openAuthModal: () => set({ authModalOpen: true, authError: null }),
   closeAuthModal: () => set({ authModalOpen: false, authError: null }),
   dismissOAuthErrorBanner: () => set({ oauthErrorBanner: null }),
+
+  retrySync: async () => {
+    const currentUser = get().user;
+    if (!currentUser || !activeHydrateFn) return;
+    await activeHydrateFn(currentUser, true);
+  },
 
   initAuth: () => {
     // StrictMode-safe module singleton guard: runs exactly once per page load
@@ -227,7 +270,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     }
 
     if (!isSupabaseConfigured || !supabase) {
-      set({ isLoading: false, syncStatus: 'idle' });
+      set({ isLoading: false, syncStatus: 'idle', syncError: null });
       return;
     }
 
@@ -244,7 +287,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       }
     };
 
-    const hydrateUserSession = async (user: User) => {
+    const hydrateUserSession = async (user: User, force = false) => {
       // Immediately surface authenticated session using user_metadata so UI never blocks
       const fallbackProfile = buildFallbackProfile(user);
       set((s) => ({
@@ -259,43 +302,65 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       consumeStudioReturnFlag();
 
       // Skip redundant concurrent or already-completed hydration for the same user
-      if (hydratingUserId === user.id || hydratedUserId === user.id) {
+      if (!force && (hydratingUserId === user.id || hydratedUserId === user.id)) {
         return;
       }
 
       hydratingUserId = user.id;
       isHydratingFromCloud = true;
-      set({ syncStatus: 'syncing' });
+      set({ syncStatus: 'syncing', syncError: null });
+
+      let lastSyncError: string | null = null;
 
       try {
-        // 1. Fetch profile & cloud preferences (never blocks login if trigger hasn't inserted row yet)
-        try {
-          const { data: profileRow, error: profileErr } = await supabase!
-            .from('profiles')
-            .select('id, email, full_name, avatar_url, plan, preferences')
-            .eq('id', user.id)
-            .maybeSingle();
+        // 1. Fetch profile row with maybeSingle() (never throws when row doesn't exist yet)
+        const { data: profileRow, error: profileErr } = await supabase!
+          .from('profiles')
+          .select(
+            'id, email, full_name, avatar_url, plan, preferences, updated_at'
+          )
+          .eq('id', user.id)
+          .maybeSingle();
 
-          if (profileErr) {
-            console.warn(
-              '[PackStudio Auth] Could not read profiles row (using Google metadata):',
-              profileErr.message
+        if (profileErr) {
+          console.error('[PackStudio Auth] profiles.select error:', profileErr);
+          lastSyncError = profileErr.message;
+        } else if (!profileRow) {
+          // Ensure profile row exists in public.profiles via safe upsert
+          const initialPrefs = buildCurrentPreferences();
+          const { error: upsertErr } = await supabase!.from('profiles').upsert(
+            {
+              id: user.id,
+              email: fallbackProfile.email,
+              full_name: fallbackProfile.fullName,
+              avatar_url: fallbackProfile.avatarUrl,
+              preferences: initialPrefs,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: 'id' }
+          );
+
+          if (upsertErr) {
+            console.error(
+              '[PackStudio Auth] profiles initial upsert error:',
+              upsertErr
             );
+            lastSyncError = upsertErr.message;
           }
-
+        } else {
           const mergedProfile: UserProfile = {
             id: user.id,
             email:
-              (profileRow?.email as string | undefined) || fallbackProfile.email,
+              (profileRow.email as string | undefined) || fallbackProfile.email,
             fullName:
-              (profileRow?.full_name as string | undefined) ||
+              (profileRow.full_name as string | undefined) ||
               fallbackProfile.fullName,
             avatarUrl:
-              (profileRow?.avatar_url as string | undefined) ||
+              (profileRow.avatar_url as string | undefined) ||
               fallbackProfile.avatarUrl,
-            plan: (profileRow?.plan as string | undefined) || 'Free',
+            plan: (profileRow.plan as string | undefined) || 'Free',
             preferences:
-              (profileRow?.preferences as CloudUserPreferences | undefined) ??
+              (profileRow.preferences as CloudUserPreferences | undefined) ??
               undefined,
           };
 
@@ -306,29 +371,27 @@ export const useAuthStore = create<AuthState>((set, get) => ({
               .getState()
               .applyCloudPreferences(mergedProfile.preferences);
           }
-        } catch (profileException) {
-          console.warn(
-            '[PackStudio Auth] Profile fetch exception (fallback to Google metadata):',
-            profileException
-          );
         }
 
-        // 2. Fetch existing cloud presets
+        // 2. Fetch existing cloud presets from public.user_presets
         const { data: presetRows, error: fetchErr } = await supabase!
           .from('user_presets')
           .select(
-            'id, user_id, name, format_id, dimensions, material, finish, created_at'
+            'id, user_id, name, format_id, dimensions, material, finish, ink_mode, created_at'
           )
           .eq('user_id', user.id)
           .order('created_at', { ascending: false });
 
-        if (fetchErr) throw fetchErr;
+        if (fetchErr) {
+          console.error('[PackStudio Auth] user_presets.select error:', fetchErr);
+          throw fetchErr;
+        }
 
         let cloudPresets: CustomPreset[] = (
           (presetRows ?? []) as DbPresetRow[]
         ).map(mapRowToPreset);
 
-        // 3. Automatic Guest -> Account migration (deduplicated)
+        // 3. Automatic Guest -> Account migration (deduplicated, valid columns only)
         const localPresets = readLocalCustomPresets();
         if (localPresets.length > 0) {
           const existingSigs = new Set(cloudPresets.map(presetSignature));
@@ -344,16 +407,23 @@ export const useAuthStore = create<AuthState>((set, get) => ({
               dimensions: lp.dimensions,
               material: lp.material,
               finish: lp.finish,
+              ink_mode: lp.inkMode ?? 'opaque',
             }));
 
             const { data: insertedRows, error: insertErr } = await supabase!
               .from('user_presets')
               .insert(payload)
               .select(
-                'id, user_id, name, format_id, dimensions, material, finish, created_at'
+                'id, user_id, name, format_id, dimensions, material, finish, ink_mode, created_at'
               );
 
-            if (!insertErr && insertedRows) {
+            if (insertErr) {
+              console.error(
+                '[PackStudio Auth] user_presets migration insert error:',
+                insertErr
+              );
+              lastSyncError = insertErr.message;
+            } else if (insertedRows) {
               const migrated = (insertedRows as DbPresetRow[]).map(
                 mapRowToPreset
               );
@@ -369,10 +439,16 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
         usePackagingStore.getState().setCustomPresetsFromCloud(cloudPresets);
         hydratedUserId = user.id;
-        set({ syncStatus: 'synced' });
+
+        if (lastSyncError) {
+          set({ syncStatus: 'error', syncError: lastSyncError });
+        } else {
+          set({ syncStatus: 'synced', syncError: null });
+        }
       } catch (err) {
+        const msg = formatSupabaseError(err);
         console.error('[PackStudio Auth] Cloud sync error:', err);
-        set({ syncStatus: 'error' });
+        set({ syncStatus: 'error', syncError: msg });
       } finally {
         hydratingUserId = null;
         window.setTimeout(() => {
@@ -380,6 +456,8 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         }, 120);
       }
     };
+
+    activeHydrateFn = hydrateUserSession;
 
     // Register bridge so usePackagingStore delegates create/delete when logged in
     registerCloudPresetBridge({
@@ -421,7 +499,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
       if (sessionUser) {
         if (event === 'SIGNED_IN' || event === 'INITIAL_SESSION') {
-          // Set immediate user/fallback profile synchronously, then hydrate DB outside lock
           const fallbackProfile = buildFallbackProfile(sessionUser);
           set((s) => ({
             user: sessionUser,
@@ -451,6 +528,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           profile: null,
           isLoading: false,
           syncStatus: 'idle',
+          syncError: null,
         });
         usePackagingStore
           .getState()
@@ -464,7 +542,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     const bootstrapSession = async () => {
       try {
-        // getSession() awaits Supabase's internal detectSessionInUrl PKCE exchange
         const { data, error } = await supabase!.auth.getSession();
 
         if (error) {
@@ -472,6 +549,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           set({
             isLoading: false,
             syncStatus: 'error',
+            syncError: error.message,
             oauthErrorBanner: {
               title: 'Error al validar la sesión',
               message: error.message,
@@ -483,7 +561,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
         let sessionUser = data.session?.user ?? null;
 
-        // Fallback: if ?code= is present and detectSessionInUrl did not exchange it yet, exchange explicitly
         if (!sessionUser && oauthCode) {
           const { data: exchanged, error: exchangeError } =
             await supabase!.auth.exchangeCodeForSession(oauthCode);
@@ -495,6 +572,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             set({
               isLoading: false,
               syncStatus: 'error',
+              syncError: exchangeError.message,
               oauthErrorBanner: {
                 title: 'No se pudo completar el inicio de sesión con Google',
                 message: exchangeError.message,
@@ -514,22 +592,21 @@ export const useAuthStore = create<AuthState>((set, get) => ({
             profile: null,
             isLoading: false,
             syncStatus: 'idle',
+            syncError: null,
           });
         }
 
-        // Only clean ?code= / OAuth hash AFTER Supabase has finished exchanging & persisting session
         cleanOAuthParamsFromUrl();
       } catch (err) {
+        const msg = formatSupabaseError(err);
         console.error('[PackStudio Auth] Session bootstrap exception:', err);
         set({
           isLoading: false,
           syncStatus: 'error',
+          syncError: msg,
           oauthErrorBanner: {
             title: 'Error inesperado al iniciar sesión',
-            message:
-              err instanceof Error
-                ? err.message
-                : 'Intenta iniciar sesión nuevamente.',
+            message: msg,
           },
         });
         cleanOAuthParamsFromUrl();
@@ -550,7 +627,6 @@ export const useAuthStore = create<AuthState>((set, get) => ({
 
     set({ authError: null, oauthErrorBanner: null });
 
-    // Preserve Studio return intent across the OAuth redirect
     try {
       const screen = usePackagingStore.getState().appScreen;
       if (screen === 'studio' || screen === 'transitioning') {
@@ -599,6 +675,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       user: null,
       profile: null,
       syncStatus: 'idle',
+      syncError: null,
       authModalOpen: false,
     });
     usePackagingStore
@@ -609,7 +686,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   syncCreatePreset: async (preset) => {
     const user = get().user;
     if (!user || !supabase) return;
-    set({ syncStatus: 'syncing' });
+    set({ syncStatus: 'syncing', syncError: null });
 
     try {
       const { data, error } = await supabase
@@ -621,9 +698,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           dimensions: preset.dimensions,
           material: preset.material,
           finish: preset.finish,
+          ink_mode: preset.inkMode ?? 'opaque',
         })
         .select('id')
-        .single();
+        .maybeSingle();
 
       if (error) throw error;
       if (data?.id) {
@@ -631,10 +709,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           .getState()
           .replaceCustomPresetId(preset.id, data.id as string);
       }
-      set({ syncStatus: 'synced' });
+      set({ syncStatus: 'synced', syncError: null });
     } catch (err) {
+      const msg = formatSupabaseError(err);
       console.error('[PackStudio Auth] syncCreatePreset error:', err);
-      set({ syncStatus: 'error' });
+      set({ syncStatus: 'error', syncError: msg });
     }
   },
 
@@ -643,7 +722,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
     if (!user || !supabase) return;
     if (presetId.startsWith('custom-')) return;
 
-    set({ syncStatus: 'syncing' });
+    set({ syncStatus: 'syncing', syncError: null });
     try {
       const { error } = await supabase
         .from('user_presets')
@@ -652,10 +731,11 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         .eq('user_id', user.id);
 
       if (error) throw error;
-      set({ syncStatus: 'synced' });
+      set({ syncStatus: 'synced', syncError: null });
     } catch (err) {
+      const msg = formatSupabaseError(err);
       console.error('[PackStudio Auth] syncDeletePreset error:', err);
-      set({ syncStatus: 'error' });
+      set({ syncStatus: 'error', syncError: msg });
     }
   },
 
@@ -672,39 +752,34 @@ export const useAuthStore = create<AuthState>((set, get) => ({
       const currentUser = get().user;
       if (!currentUser || !supabase) return;
 
-      const ps = usePackagingStore.getState();
-      let onboardingCompleted = false;
-      try {
-        onboardingCompleted =
-          window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true';
-      } catch {
-        onboardingCompleted = false;
-      }
+      const fallback = buildFallbackProfile(currentUser);
+      const currentProfile = get().profile;
+      const preferences = buildCurrentPreferences();
 
-      const preferences: CloudUserPreferences = {
-        studioBg: ps.studioBg,
-        showFloorGrid: ps.showFloorGrid,
-        showDimensionGuides: ps.showDimensionGuides,
-        lastFormatId: ps.formatId,
-        lastDimensions: ps.dimensions,
-        onboardingCompleted,
-      };
-
-      set({ syncStatus: 'syncing' });
+      set({ syncStatus: 'syncing', syncError: null });
       try {
-        const { error } = await supabase
-          .from('profiles')
-          .update({ preferences })
-          .eq('id', currentUser.id);
+        const { error } = await supabase.from('profiles').upsert(
+          {
+            id: currentUser.id,
+            email: currentProfile?.email || fallback.email,
+            full_name: currentProfile?.fullName || fallback.fullName,
+            avatar_url: currentProfile?.avatarUrl ?? fallback.avatarUrl,
+            preferences,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: 'id' }
+        );
 
         if (error) throw error;
         set((s) => ({
           syncStatus: 'synced',
+          syncError: null,
           profile: s.profile ? { ...s.profile, preferences } : s.profile,
         }));
       } catch (err) {
+        const msg = formatSupabaseError(err);
         console.error('[PackStudio Auth] schedulePreferencesSync error:', err);
-        set({ syncStatus: 'error' });
+        set({ syncStatus: 'error', syncError: msg });
       }
     }, 1500);
   },

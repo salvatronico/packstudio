@@ -44,6 +44,7 @@ export interface CustomPreset {
   dimensions: PackagingDimensions;
   material: MaterialType;
   finish: FinishType;
+  inkMode?: InkMode;
   createdAt: number;
 }
 
@@ -607,6 +608,7 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
       dimensions: { ...state.dimensions },
       material: state.material,
       finish: state.finish,
+      inkMode: state.inkMode,
       createdAt: Date.now(),
     };
     const next = [entry, ...state.customPresets];
@@ -633,6 +635,7 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
       dimensions: clampDimensionsForFormat(preset.formatId, preset.dimensions),
       material: preset.material,
       finish: preset.finish,
+      inkMode: preset.inkMode ?? state.inkMode,
       activePresetId: preset.id,
       cameraRequest: {
         preset: state.viewMode === 'dieline' ? 'top' : 'iso',

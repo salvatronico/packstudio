@@ -33,6 +33,7 @@ import { MM_TO_UNITS } from '../packaging/sharedGeometry';
 import { PackagingRenderer } from './PackagingRenderer';
 import { HomeShowcase3D } from '../components/HomeShowcase3D';
 import { DimensionCallouts3D } from '../components/DimensionCallouts3D';
+import { CanvasQuickDimsPopover } from '../components/CanvasQuickDimsPopover';
 import {
   registerStudioCaptureHandler,
   type PngCaptureOptions,
@@ -662,7 +663,9 @@ export function StudioScene() {
   const startOnboarding = usePackagingStore((s) => s.startOnboarding);
 
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [quickDimsPos, setQuickDimsPos] = useState<{ x: number; y: number } | null>(null);
   const [isHomeDragging, setIsHomeDragging] = useState(false);
+  const rightDragRef = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
   const homeDriftResumeTimerRef = useRef<number | null>(null);
   const shortcutsRef = useRef<HTMLDivElement>(null);
   const cycloramaMeshRef = useRef<THREE.Mesh>(null);
@@ -791,8 +794,36 @@ export function StudioScene() {
   }, []);
 
   useEffect(() => {
-    if (!isStudio) setShortcutsOpen(false);
+    if (!isStudio) {
+      setShortcutsOpen(false);
+      setQuickDimsPos(null);
+    }
   }, [isStudio]);
+
+  // Track right-button drag distance across window so right-drag pans OrbitControls while clean right-click (<5px) opens quick popover
+  useEffect(() => {
+    const onPointerMove = (e: PointerEvent) => {
+      const start = rightDragRef.current;
+      if (!start || start.dragged) return;
+      if (Math.hypot(e.clientX - start.x, e.clientY - start.y) >= 5) {
+        start.dragged = true;
+      }
+    };
+    const onPointerUp = (e: PointerEvent) => {
+      if (e.button === 2) {
+        // Keep dragged flag briefly until contextmenu fires on the same tick
+        window.setTimeout(() => {
+          rightDragRef.current = null;
+        }, 40);
+      }
+    };
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerUp);
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerUp);
+    };
+  }, []);
 
   useEffect(() => {
     if (!shortcutsOpen) return;
@@ -812,6 +843,22 @@ export function StudioScene() {
     <div
       data-tour="viewport"
       className="fixed inset-0 z-0 overflow-hidden bg-[#f8f9fa]"
+      onPointerDown={(e) => {
+        if (e.button === 2 && e.target instanceof HTMLCanvasElement) {
+          rightDragRef.current = { x: e.clientX, y: e.clientY, dragged: false };
+        }
+      }}
+      onContextMenu={(e) => {
+        if (!(e.target instanceof HTMLCanvasElement)) return;
+        e.preventDefault();
+        if (!isStudio) return;
+        const wasDragged = rightDragRef.current?.dragged ?? false;
+        rightDragRef.current = null;
+        if (!wasDragged) {
+          setShortcutsOpen(false);
+          setQuickDimsPos({ x: e.clientX, y: e.clientY });
+        }
+      }}
     >
       {/* Single Persistent WebGL Canvas shared seamlessly between Home & Studio */}
       <Canvas
@@ -959,33 +1006,33 @@ export function StudioScene() {
           </div>
         </div>
 
-        {/* Bottom-Center Floating Translucent Pill: 3D Armado / Troquel Plano + Fold Slider */}
+        {/* Bottom-Center Floating Translucent Pill: 3D Armado / Troquel Plano + Enhanced Fold Slider */}
         <div
           data-tour="fold-controls"
-          className={`absolute bottom-3 left-1/2 max-w-[calc(100%-16px)] -translate-x-1/2 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`absolute bottom-3.5 left-1/2 max-w-[calc(100%-20px)] -translate-x-1/2 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isStudio
               ? 'pointer-events-auto translate-y-0 opacity-100'
               : 'pointer-events-none translate-y-12 opacity-0'
           }`}
         >
-          <div className="flex items-center gap-1.5 rounded-full border border-[#383838]/90 bg-[#222224]/88 px-1.5 py-1 backdrop-blur-md shadow-xl">
+          <div className="flex items-center gap-2.5 rounded-full border border-[#3c3c44]/90 bg-[#222226]/90 py-1.5 pl-1.5 pr-3.5 backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.38)]">
             <div
               role="tablist"
               aria-label="Modo de visualización"
-              className="flex shrink-0 items-center rounded-full bg-[#18181a]/90 p-0.5 border border-[#323236]"
+              className="flex shrink-0 items-center rounded-full border border-[#323238] bg-[#17171a]/95 p-0.5"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={viewMode === '3d'}
                 onClick={() => animateToViewMode('3d', 1200)}
-                className={`flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[10.5px] font-medium transition-colors ${
+                className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   viewMode === '3d'
-                    ? 'bg-[#35353a] text-white shadow-xs'
-                    : 'text-[#9a9a9a] hover:text-[#e5e5e5]'
+                    ? 'bg-[#35353c] text-white shadow-xs'
+                    : 'text-[#9a9aa4] hover:text-[#ececef]'
                 }`}
               >
-                <Box className="h-3 w-3 shrink-0" />
+                <Box className="h-3.5 w-3.5 shrink-0" />
                 <span>3D Armado</span>
               </button>
 
@@ -994,30 +1041,38 @@ export function StudioScene() {
                 role="tab"
                 aria-selected={viewMode === 'dieline'}
                 onClick={() => animateToViewMode('dieline', 1200)}
-                className={`flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1 text-[10.5px] font-medium transition-colors ${
+                className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                   viewMode === 'dieline'
-                    ? 'bg-[#35353a] text-white shadow-xs'
-                    : 'text-[#9a9a9a] hover:text-[#e5e5e5]'
+                    ? 'bg-[#35353c] text-white shadow-xs'
+                    : 'text-[#9a9aa4] hover:text-[#ececef]'
                 }`}
               >
-                <LayoutPanelTop className="h-3 w-3 shrink-0" />
+                <LayoutPanelTop className="h-3.5 w-3.5 shrink-0" />
                 <span>Troquel Plano</span>
               </button>
             </div>
 
-            <div className="hidden lg:flex shrink-0 items-center gap-1.5 pr-1.5">
-              <div className="h-3.5 w-px bg-[#3a3a40]" />
-              <input
-                type="range"
-                min={0}
-                max={100}
-                step={1}
-                value={foldPercent}
-                aria-label="Porcentaje de plegado"
-                onChange={(e) => setFoldProgress(Number(e.target.value) / 100)}
-                className="figma-slider w-16 xl:w-24"
-              />
-              <span className="w-7 text-right text-[10.5px] font-medium text-[#dcdcdc] tabular-nums">
+            <div className="hidden sm:flex shrink-0 items-center gap-2.5">
+              <div className="h-4 w-px bg-[#3c3c44]" />
+              <div className="relative flex h-5 w-32 md:w-40 lg:w-44 items-center">
+                <div className="pointer-events-none h-1.5 w-full overflow-hidden rounded-full bg-[#3a3a43] ring-1 ring-white/8">
+                  <div
+                    className="h-full rounded-full bg-gradient-to-r from-[#0d99ff] to-[#38bdf8]"
+                    style={{ width: `${foldPercent}%` }}
+                  />
+                </div>
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={foldPercent}
+                  aria-label="Porcentaje de plegado"
+                  onChange={(e) => setFoldProgress(Number(e.target.value) / 100)}
+                  className="figma-fold-range absolute inset-0 h-full w-full"
+                />
+              </div>
+              <span className="min-w-[44px] pr-1 text-right text-[11px] font-semibold text-[#ececef] tabular-nums">
                 {foldPercent}%
               </span>
             </div>
@@ -1135,6 +1190,12 @@ export function StudioScene() {
           </div>
         </div>
       </div>
+
+      {/* Ultra-Compact Right-Click Floating Quick Dimensions + Save Preset Popover */}
+      <CanvasQuickDimsPopover
+        position={quickDimsPos}
+        onClose={() => setQuickDimsPos(null)}
+      />
     </div>
   );
 }
