@@ -103,6 +103,7 @@ function buildCurrentPreferences(): CloudUserPreferences {
   }
 
   return {
+    uiTheme: ps.uiTheme,
     studioBg: ps.studioBg,
     showFloorGrid: ps.showFloorGrid,
     showDimensionGuides: ps.showDimensionGuides,
@@ -407,7 +408,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
               dimensions: lp.dimensions,
               material: lp.material,
               finish: lp.finish,
-              ink_mode: lp.inkMode ?? 'opaque',
+              ink_mode: 'opaque',
             }));
 
             const { data: insertedRows, error: insertErr } = await supabase!
@@ -479,6 +480,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         window.localStorage.getItem(ONBOARDING_STORAGE_KEY) === 'true';
 
       const nextKey = JSON.stringify({
+        uiTheme: state.uiTheme,
         studioBg: state.studioBg,
         showFloorGrid: state.showFloorGrid,
         showDimensionGuides: state.showDimensionGuides,
@@ -698,7 +700,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
           dimensions: preset.dimensions,
           material: preset.material,
           finish: preset.finish,
-          ink_mode: preset.inkMode ?? 'opaque',
+          ink_mode: 'opaque',
         })
         .select('id')
         .maybeSingle();

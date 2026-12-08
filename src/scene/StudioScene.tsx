@@ -831,6 +831,8 @@ const CAMERA_BUTTONS: Array<{ id: CameraPreset; label: string; keyHint: string }
 ];
 
 const SHORTCUT_ITEMS: Array<{ keys: string; desc: string }> = [
+  { keys: 'Ctrl + Z', desc: 'Deshacer último cambio' },
+  { keys: 'Ctrl + Shift + Z', desc: 'Rehacer cambio' },
   { keys: 'Espacio', desc: 'Alternar 3D Armado / Troquel Plano' },
   { keys: 'G', desc: 'Mostrar / ocultar Guía de diseño 3D' },
   { keys: 'R', desc: 'Resetear y centrar cámara (3/4)' },
@@ -843,6 +845,7 @@ export function StudioScene() {
   const transitionDirection = usePackagingStore((s) => s.transitionDirection);
   const formatId = usePackagingStore((s) => s.formatId);
   const studioBg = usePackagingStore((s) => s.studioBg);
+  const uiTheme = usePackagingStore((s) => s.uiTheme);
   const dimensions = usePackagingStore((s) => s.dimensions);
   const foldProgress = usePackagingStore((s) => s.foldProgress);
   const viewMode = usePackagingStore((s) => s.viewMode);
@@ -941,21 +944,44 @@ export function StudioScene() {
     };
   }, []);
 
-  // Global keyboard shortcuts (Enter on Home; Space, G, R, 1-5, \, Tab in Studio)
+  // Global keyboard shortcuts (Ctrl+Z / Ctrl+Shift+Z / Ctrl+Y; Enter on Home; Space, G, R, 1-5, \, Tab in Studio)
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.metaKey || e.ctrlKey || e.altKey) return;
       const target = e.target as HTMLElement | null;
-      const isTyping =
+      const isTextTyping =
         target &&
-        (target.tagName === 'INPUT' ||
+        ((target.tagName === 'INPUT' &&
+          (target as HTMLInputElement).type !== 'range' &&
+          (target as HTMLInputElement).type !== 'checkbox' &&
+          (target as HTMLInputElement).type !== 'color') ||
           target.tagName === 'TEXTAREA' ||
           target.tagName === 'SELECT' ||
           target.isContentEditable);
 
-      if (isTyping) return;
-
       const state = usePackagingStore.getState();
+
+      // Undo / Redo (Ctrl+Z / Cmd+Z, Ctrl+Shift+Z / Cmd+Shift+Z / Ctrl+Y)
+      if ((e.ctrlKey || e.metaKey) && !e.altKey) {
+        if (isTextTyping) return;
+        const k = e.key.toLowerCase();
+        if (k === 'z' && !e.shiftKey) {
+          if (state.appScreen === 'studio' || state.appScreen === 'presentation') {
+            e.preventDefault();
+            state.undo();
+          }
+          return;
+        }
+        if ((k === 'z' && e.shiftKey) || k === 'y') {
+          if (state.appScreen === 'studio' || state.appScreen === 'presentation') {
+            e.preventDefault();
+            state.redo();
+          }
+          return;
+        }
+        return;
+      }
+
+      if (e.altKey || isTextTyping) return;
 
       if (state.appScreen === 'home') {
         if (e.key === 'Enter') {
@@ -1232,49 +1258,49 @@ export function StudioScene() {
               : '-translate-y-4 opacity-0'
           }`}
         >
-          <div className="flex items-center gap-2 rounded-lg border border-[#383842]/90 bg-[#222226]/88 px-3 py-1.5 backdrop-blur-md shadow-md">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#a1a1aa]" />
-            <span className="text-[11.5px] font-semibold text-[#ffffff]">
+          <div className="flex items-center gap-2 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-dock-bg)] px-2.5 py-1 backdrop-blur-md shadow-md">
+            <span className="h-1.5 w-1.5 rounded-full bg-[var(--ui-brand-ink)]" />
+            <span className="text-[11.5px] font-semibold text-[var(--ui-text)]">
               {activeFormat.shortName}
             </span>
-            <span className="text-[#52525c]">|</span>
-            <span className="text-[11.5px] font-medium text-[#dcdce2] tabular-nums">
+            <span className="text-[var(--ui-border-strong)]">|</span>
+            <span className="text-[11.5px] font-medium text-[var(--ui-text-secondary)] tabular-nums">
               {dimensions.width} × {dimensions.height} × {dimensions.depth} mm
             </span>
           </div>
         </div>
 
-        {/* Bottom-Center Floating Dual Dock (Minimalist Neutral Greys — Zero Blue):
-            Block 1: [ 3D Armado | Troquel Plano ] + Neutral Grey Slider + %
+        {/* Bottom-Center Floating Dual Dock (Compact h-9 / 36px — Minimalist Neutral Greys, Ultra-Slim Slider):
+            Block 1: [ 3D Armado | Troquel Plano ] + Slim Neutral Slider + %
             Block 2: [ Descargar SVG ] + [ Subir Diseño ] */}
         <div
-          className={`absolute bottom-3.5 left-1/2 flex w-full max-w-[calc(100%-24px)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`absolute bottom-3 left-1/2 flex w-full max-w-[calc(100%-24px)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isStudio
               ? 'translate-y-0 opacity-100'
               : 'translate-y-12 opacity-0'
           }`}
         >
-          {/* Block 1: Fold Mode & Ultra-Slim Minimalist Neutral Slider (balanced 42px) */}
+          {/* Block 1: Compact 36px Fold Mode & Ultra-Slim Minimalist Neutral Slider */}
           <div
             data-tour="fold-controls"
-            className={`flex h-[42px] items-center gap-2 rounded-full border border-[#3c3c44]/90 bg-[#222226]/92 pl-1.5 pr-3 backdrop-blur-md shadow-[0_10px_28px_rgba(0,0,0,0.34)] ${
+            className={`flex h-[36px] items-center gap-2 rounded-full border border-[var(--ui-border)] bg-[var(--ui-dock-bg)] pl-1 pr-2.5 backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.22)] ${
               isStudio ? 'pointer-events-auto' : 'pointer-events-none'
             }`}
           >
             <div
               role="tablist"
               aria-label="Modo de visualización"
-              className="flex shrink-0 items-center rounded-full border border-[#32323a] bg-[#18181c]/95 p-0.5"
+              className="flex shrink-0 items-center rounded-full border border-[var(--ui-border)] bg-[var(--ui-dock-inner)] p-0.5"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={viewMode === '3d'}
                 onClick={() => animateToViewMode('3d', 1200)}
-                className={`flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[11.5px] font-medium transition-colors ${
+                className={`flex h-6 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[11.5px] font-medium transition-colors ${
                   viewMode === '3d'
-                    ? 'bg-[#3a3a42] text-white shadow-xs'
-                    : 'text-[#9696a2] hover:text-[#ececef]'
+                    ? 'bg-[var(--ui-dock-active)] text-[var(--ui-text)] shadow-xs'
+                    : 'text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]'
                 }`}
               >
                 <Box className="h-3.5 w-3.5 shrink-0" />
@@ -1286,10 +1312,10 @@ export function StudioScene() {
                 role="tab"
                 aria-selected={viewMode === 'dieline'}
                 onClick={() => animateToViewMode('dieline', 1200)}
-                className={`flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[11.5px] font-medium transition-colors ${
+                className={`flex h-6 cursor-pointer items-center gap-1 whitespace-nowrap rounded-full px-2.5 text-[11.5px] font-medium transition-colors ${
                   viewMode === 'dieline'
-                    ? 'bg-[#3a3a42] text-white shadow-xs'
-                    : 'text-[#9696a2] hover:text-[#ececef]'
+                    ? 'bg-[var(--ui-dock-active)] text-[var(--ui-text)] shadow-xs'
+                    : 'text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]'
                 }`}
               >
                 <LayoutPanelTop className="h-3.5 w-3.5 shrink-0" />
@@ -1297,12 +1323,12 @@ export function StudioScene() {
               </button>
             </div>
 
-            <div className="hidden sm:flex shrink-0 items-center gap-2">
-              <div className="h-4 w-px bg-[#3c3c44]" />
-              <div className="relative flex h-5 w-24 md:w-28 lg:w-32 items-center">
-                <div className="pointer-events-none h-[2.5px] w-full overflow-hidden rounded-full bg-[#3e3e46]">
+            <div className="hidden sm:flex shrink-0 items-center gap-1.5">
+              <div className="h-3.5 w-px bg-[var(--ui-border)]" />
+              <div className="relative flex h-5 w-20 md:w-24 lg:w-28 items-center">
+                <div className="pointer-events-none h-[2.5px] w-full overflow-hidden rounded-full bg-[var(--ui-dock-track)]">
                   <div
-                    className="h-full rounded-full bg-[#bcbcc6]"
+                    className="h-full rounded-full bg-[var(--ui-dock-fill)]"
                     style={{ width: `${foldPercent}%` }}
                   />
                 </div>
@@ -1317,16 +1343,16 @@ export function StudioScene() {
                   className="figma-fold-range absolute inset-0 h-full w-full"
                 />
               </div>
-              <span className="min-w-[36px] text-right text-[11px] font-medium text-[#d4d4dc] tabular-nums">
+              <span className="min-w-[32px] text-right text-[11px] font-medium text-[var(--ui-text-secondary)] tabular-nums">
                 {foldPercent}%
               </span>
             </div>
           </div>
 
-          {/* Block 2: Dieline SVG Download & Artwork Upload Workflow Dock (matching 42px weight) */}
+          {/* Block 2: Compact 36px Dieline SVG Download & Artwork Upload Dock */}
           <div
             data-tour="dieline-dock"
-            className={`flex h-[42px] items-center gap-1.5 rounded-full border border-[#3c3c44]/90 bg-[#222226]/92 px-2 backdrop-blur-md shadow-[0_10px_28px_rgba(0,0,0,0.34)] ${
+            className={`flex h-[36px] items-center gap-1 rounded-full border border-[var(--ui-border)] bg-[var(--ui-dock-bg)] px-1.5 backdrop-blur-md shadow-[0_8px_24px_rgba(0,0,0,0.22)] ${
               isStudio ? 'pointer-events-auto' : 'pointer-events-none'
             }`}
           >
@@ -1334,10 +1360,10 @@ export function StudioScene() {
               type="button"
               onClick={handleDockDownloadSvg}
               title="Descargar troquel vectorial 1:1 en milímetros (Figma / Illustrator)"
-              className={`flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 text-[12px] font-medium transition-colors ${
+              className={`flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 text-[11.5px] font-medium transition-colors ${
                 svgFeedback === 'downloaded'
-                  ? 'bg-emerald-500/18 text-emerald-300'
-                  : 'text-[#e0e0e6] hover:bg-[#35353e] hover:text-white'
+                  ? 'bg-emerald-500/18 text-emerald-500'
+                  : 'text-[var(--ui-text)] hover:bg-[var(--ui-surface)]'
               }`}
             >
               {svgFeedback === 'downloaded' ? (
@@ -1347,13 +1373,13 @@ export function StudioScene() {
                 </>
               ) : (
                 <>
-                  <Download className="h-3.5 w-3.5 shrink-0 text-[#b4b4be]" />
+                  <Download className="h-3.5 w-3.5 shrink-0 text-[var(--ui-text-secondary)]" />
                   <span>Descargar SVG</span>
                 </>
               )}
             </button>
 
-            <div className="h-4 w-px bg-[#3c3c44]" />
+            <div className="h-3.5 w-px bg-[var(--ui-border)]" />
 
             <input
               ref={dockFileInputRef}
@@ -1364,10 +1390,10 @@ export function StudioScene() {
             />
 
             {uploadedTexture ? (
-              <div className="flex h-8 items-center gap-1.5 rounded-full bg-[#35353e] pl-3 pr-1.5 text-[12px] font-medium text-[#ececf0]">
-                <ImageIcon className="h-3.5 w-3.5 shrink-0 text-[#c4c4ce]" />
+              <div className="flex h-7 items-center gap-1.5 rounded-full bg-[var(--ui-surface)] pl-2.5 pr-1 text-[11.5px] font-medium text-[var(--ui-text)]">
+                <ImageIcon className="h-3.5 w-3.5 shrink-0 text-[var(--ui-brand-ink)]" />
                 <span
-                  className="max-w-[115px] truncate"
+                  className="max-w-[100px] truncate"
                   title={uploadedTexture.name}
                 >
                   {uploadedTexture.name}
@@ -1376,7 +1402,7 @@ export function StudioScene() {
                   type="button"
                   onClick={() => setUploadedTexture(null)}
                   title="Quitar diseño"
-                  className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-[#a1a1aa] hover:bg-white/12 hover:text-white"
+                  className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface-hover)] hover:text-[var(--ui-text)]"
                 >
                   <X className="h-3 w-3" />
                 </button>
@@ -1386,9 +1412,9 @@ export function StudioScene() {
                 type="button"
                 onClick={() => dockFileInputRef.current?.click()}
                 title="Subir imagen PNG, JPG o SVG del troquel"
-                className="flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#34343c] px-3.5 text-[12px] font-medium text-[#f4f4f6] transition-colors hover:bg-[#40404a] hover:text-white"
+                className="flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[var(--ui-surface)] px-2.5 text-[11.5px] font-medium text-[var(--ui-text)] transition-colors hover:bg-[var(--ui-surface-hover)]"
               >
-                <Upload className="h-3.5 w-3.5 shrink-0 text-[#d0d0d8]" />
+                <Upload className="h-3.5 w-3.5 shrink-0 text-[var(--ui-text-secondary)]" />
                 <span>Subir Diseño</span>
               </button>
             )}
@@ -1406,12 +1432,22 @@ export function StudioScene() {
           }`}
         >
           {shortcutsOpen && isStudio && (
-            <div className="absolute right-[66px] bottom-0 z-50 w-72 rounded-xl border border-[#3d3d44] bg-[#252529]/96 p-3.5 shadow-2xl backdrop-blur-md">
+            <div className="absolute right-[66px] bottom-0 z-50 w-76 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-popover)] p-3.5 text-[var(--ui-text)] shadow-2xl backdrop-blur-md">
               <div className="mb-2.5 flex items-center justify-between">
-                <span className="text-[12px] font-semibold text-[#ececef]">
-                  Atajos y Ayuda
-                </span>
-                <span className="text-[9.5px] font-medium uppercase tracking-wider text-[#7a7a86]">
+                <div className="flex items-center gap-2">
+                  <img
+                    src={`${import.meta.env.BASE_URL}brand/logo-icon-${
+                      uiTheme === 'dark' ? 'white' : 'black'
+                    }.png`}
+                    alt="PackStudio"
+                    draggable={false}
+                    className="h-4 w-4 object-contain"
+                  />
+                  <span className="text-[12px] font-semibold text-[var(--ui-text)]">
+                    Atajos y Ayuda
+                  </span>
+                </div>
+                <span className="text-[9.5px] font-medium uppercase tracking-wider text-[var(--ui-text-muted)]">
                   Viewport 3D
                 </span>
               </div>
@@ -1421,56 +1457,60 @@ export function StudioScene() {
                     key={item.keys}
                     className="flex items-center justify-between gap-2 text-[10.5px]"
                   >
-                    <span className="text-[#b8b8c2]">{item.desc}</span>
-                    <kbd className="shrink-0 rounded border border-[#44444c] bg-[#1a1a1e] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#ececef]">
+                    <span className="text-[var(--ui-text-secondary)]">{item.desc}</span>
+                    <kbd className="shrink-0 rounded border border-[var(--ui-border)] bg-[var(--ui-input)] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[var(--ui-text)]">
                       {item.keys}
                     </kbd>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-3 border-t border-[#36363e] pt-2.5">
+              <div className="mt-3 border-t border-[var(--ui-border)] pt-2.5">
                 <button
                   type="button"
                   onClick={() => {
                     setShortcutsOpen(false);
                     startOnboarding();
                   }}
-                  className="flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#42424c] bg-[#2e2e36] text-[11.5px] font-medium text-[#e4e4e7] transition-colors hover:bg-[#3a3a44] hover:text-white"
+                  className="flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] text-[11.5px] font-medium text-[var(--ui-text)] transition-colors hover:border-[var(--ui-brand-border)] hover:bg-[var(--ui-surface-hover)]"
                 >
-                  <GraduationCap className="h-3.5 w-3.5" />
+                  <GraduationCap className="h-3.5 w-3.5 text-[var(--ui-brand-ink)]" />
                   <span>Volver a ver el tutorial</span>
                 </button>
               </div>
+
+              <p className="mt-2.5 border-t border-[var(--ui-border)] pt-2 text-center text-[10px] text-[var(--ui-text-muted)]">
+                PackStudio · Desarrollado y pensado por Salvador Contreras
+              </p>
             </div>
           )}
 
-          <div className="flex flex-col items-center gap-0.5 rounded-2xl border border-[#383842]/88 bg-[#222226]/88 p-1.5 backdrop-blur-md shadow-xl">
+          <div className="flex flex-col items-center gap-0.5 rounded-2xl border border-[var(--ui-border)] bg-[var(--ui-dock-bg)] p-1.5 backdrop-blur-md shadow-xl">
             {CAMERA_BUTTONS.map((btn) => (
               <button
                 key={btn.id}
                 type="button"
                 title={`Vista ${btn.label} (Tecla ${btn.keyHint})`}
                 onClick={() => requestCameraPreset(btn.id)}
-                className="w-full cursor-pointer rounded-lg px-2 py-1 text-center text-[10.5px] font-medium text-[#b5b5be] transition-colors hover:bg-[#35353e] hover:text-white"
+                className="w-full cursor-pointer rounded-lg px-2 py-1 text-center text-[10.5px] font-medium text-[var(--ui-text-secondary)] transition-colors hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]"
               >
                 {btn.label}
               </button>
             ))}
 
-            <div className="my-1 h-px w-6 bg-[#3c3c44]" />
+            <div className="my-1 h-px w-6 bg-[var(--ui-border)]" />
 
             <button
               type="button"
               onClick={() => requestCameraPreset('iso')}
               title="Centrar / Resetear cámara (Tecla R)"
               aria-label="Resetear cámara"
-              className="flex h-7 w-full cursor-pointer items-center justify-center rounded-lg text-[#b5b5be] transition-colors hover:bg-[#35353e] hover:text-white"
+              className="flex h-7 w-full cursor-pointer items-center justify-center rounded-lg text-[var(--ui-text-secondary)] transition-colors hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
 
-            <div className="my-1 h-px w-6 bg-[#3c3c44]" />
+            <div className="my-1 h-px w-6 bg-[var(--ui-border)]" />
 
             {/* Dedicated Neutral Canvas Toggle: Rejilla de referencia */}
             <button
@@ -1485,8 +1525,8 @@ export function StudioScene() {
               aria-label="Rejilla de referencia"
               className={`flex h-7 w-full cursor-pointer items-center justify-center rounded-lg transition-colors ${
                 showFloorGrid
-                  ? 'bg-white/15 text-white ring-1 ring-white/15'
-                  : 'text-[#9a9aa6] hover:bg-[#35353e] hover:text-white'
+                  ? 'bg-[var(--ui-surface-hover)] text-[var(--ui-text)] ring-1 ring-[var(--ui-border-strong)]'
+                  : 'text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]'
               }`}
             >
               <Grid3X3 className="h-3.5 w-3.5" />
@@ -1505,14 +1545,14 @@ export function StudioScene() {
               aria-label="Cotas en el suelo (mm)"
               className={`flex h-7 w-full cursor-pointer items-center justify-center rounded-lg transition-colors ${
                 showDimensionGuides
-                  ? 'bg-white/15 text-white ring-1 ring-white/15'
-                  : 'text-[#9a9aa6] hover:bg-[#35353e] hover:text-white'
+                  ? 'bg-[var(--ui-surface-hover)] text-[var(--ui-text)] ring-1 ring-[var(--ui-border-strong)]'
+                  : 'text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]'
               }`}
             >
               <Ruler className="h-3.5 w-3.5" />
             </button>
 
-            <div className="my-1 h-px w-6 bg-[#3c3c44]" />
+            <div className="my-1 h-px w-6 bg-[var(--ui-border)]" />
 
             <button
               type="button"
@@ -1522,8 +1562,8 @@ export function StudioScene() {
               aria-label="Atajos de teclado y tutorial"
               className={`flex h-7 w-full cursor-pointer items-center justify-center rounded-lg transition-colors ${
                 shortcutsOpen
-                  ? 'bg-white/18 text-white ring-1 ring-white/20'
-                  : 'text-[#9a9aa6] hover:bg-[#35353e] hover:text-white'
+                  ? 'bg-[var(--ui-brand-tint)] text-[var(--ui-brand-ink)] ring-1 ring-[var(--ui-brand-border)]'
+                  : 'text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]'
               }`}
             >
               <HelpCircle className="h-3.5 w-3.5" />

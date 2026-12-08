@@ -100,10 +100,10 @@ function QuickDimRow({
     <div
       ref={rowRef}
       title={`${label}: rueda del mouse ±1 mm (Shift ±5 mm) o arrastra ${shortKey}`}
-      className={`group flex h-7 items-center gap-1.5 rounded-md border bg-[#1a1a1d] px-2 transition-colors ${
+      className={`brand-focus group flex h-7 items-center gap-1.5 rounded-md border bg-[var(--ui-input)] px-2 transition-colors ${
         scrubbing
-          ? 'border-[#0d99ff]'
-          : 'border-[#34343b] hover:border-[#4b4b55] focus-within:border-[#0d99ff]'
+          ? 'border-[var(--ui-brand-border)]'
+          : 'border-[var(--ui-border)] hover:border-[var(--ui-border-strong)]'
       }`}
     >
       <span
@@ -112,14 +112,14 @@ function QuickDimRow({
         onPointerUp={handleScrubUp}
         className={`w-3.5 shrink-0 cursor-ew-resize select-none text-center text-[10.5px] font-bold transition-colors ${
           scrubbing
-            ? 'text-[#0d99ff]'
-            : 'text-[#848490] group-hover:text-[#0d99ff]'
+            ? 'text-[var(--ui-brand-ink)]'
+            : 'text-[var(--ui-text-muted)] group-hover:text-[var(--ui-brand-ink)]'
         }`}
       >
         {shortKey}
       </span>
 
-      <span className="w-[54px] shrink-0 text-[10px] text-[#888892]">
+      <span className="w-[54px] shrink-0 text-[10px] text-[var(--ui-text-secondary)]">
         {label}
       </span>
 
@@ -150,10 +150,10 @@ function QuickDimRow({
             e.currentTarget.blur();
           }
         }}
-        className="w-full min-w-0 bg-transparent text-right text-[11px] font-semibold text-[#f1f1f4] outline-none tabular-nums"
+        className="w-full min-w-0 bg-transparent text-right text-[11px] font-semibold text-[var(--ui-text)] outline-none tabular-nums"
       />
 
-      <span className="shrink-0 text-[9.5px] font-medium text-[#6f6f78]">
+      <span className="shrink-0 text-[9.5px] font-medium text-[var(--ui-text-muted)]">
         mm
       </span>
     </div>
@@ -249,13 +249,13 @@ export function CanvasQuickDimsPopover({
       aria-label="Medidas rápidas"
       onContextMenu={(e) => e.preventDefault()}
       style={{ left, top, width: POPOVER_W }}
-      className="pointer-events-auto fixed z-[65] rounded-xl border border-[#3e3e46] bg-[#222226]/96 p-2.5 text-[#ececec] shadow-[0_18px_42px_rgba(0,0,0,0.55)] backdrop-blur-md"
+      className="pointer-events-auto fixed z-[65] rounded-xl border border-[var(--ui-border)] bg-[var(--ui-popover)] p-2.5 text-[var(--ui-text)] shadow-[0_18px_42px_rgba(0,0,0,0.45)] backdrop-blur-md"
     >
       {/* Mini Header */}
       <div className="mb-2 flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-1.5">
-          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#0d99ff]" />
-          <span className="truncate text-[11px] font-semibold text-white">
+          <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[var(--ui-brand-ink)]" />
+          <span className="truncate text-[11px] font-semibold text-[var(--ui-text)]">
             {activeFormat.shortName}
           </span>
         </div>
@@ -263,7 +263,7 @@ export function CanvasQuickDimsPopover({
           type="button"
           onClick={onClose}
           aria-label="Cerrar menú rápido"
-          className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-[#8a8a94] transition-colors hover:bg-[#323239] hover:text-white"
+          className="flex h-5 w-5 shrink-0 cursor-pointer items-center justify-center rounded text-[var(--ui-text-muted)] transition-colors hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]"
         >
           <X className="h-3 w-3" />
         </button>
@@ -294,12 +294,12 @@ export function CanvasQuickDimsPopover({
         />
       </div>
 
-      <p className="mt-1.5 text-[9.5px] text-[#75757f]">
+      <p className="mt-1.5 text-[9.5px] text-[var(--ui-text-muted)]">
         Rueda sobre campo: ±1 mm · Shift: ±5 mm
       </p>
 
       {/* Ultra-Compact Save Preset Footer */}
-      <div className="mt-2 flex items-center gap-1.5 border-t border-[#323239] pt-2">
+      <div className="mt-2 flex items-center gap-1.5 border-t border-[var(--ui-border)] pt-2">
         <input
           type="text"
           maxLength={40}
@@ -309,7 +309,7 @@ export function CanvasQuickDimsPopover({
             if (e.key === 'Enter') handleSave();
           }}
           placeholder="Nombre del preset..."
-          className="h-6 min-w-0 flex-1 rounded border border-[#36363e] bg-[#19191c] px-1.5 text-[10.5px] text-[#ececec] placeholder:text-[#666670] outline-none focus:border-[#0d99ff]"
+          className="brand-focus h-6 min-w-0 flex-1 rounded border border-[var(--ui-border)] bg-[var(--ui-input)] px-1.5 text-[10.5px] text-[var(--ui-text)] placeholder:text-[var(--ui-text-muted)] outline-none"
         />
         <button
           type="button"
@@ -318,7 +318,7 @@ export function CanvasQuickDimsPopover({
           className={`flex h-6 shrink-0 cursor-pointer items-center gap-1 rounded px-2 text-[10.5px] font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
             savedOk
               ? 'bg-emerald-600 text-white'
-              : 'bg-[#0d99ff] text-white hover:bg-[#0088ee]'
+              : 'bg-[#00229E] text-white hover:bg-[#1236B8]'
           }`}
         >
           {savedOk ? (

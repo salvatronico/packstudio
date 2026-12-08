@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
 import { useAuthStore } from '../store/useAuthStore';
+import { usePackagingStore } from '../store/usePackagingStore';
 import { isSupabaseConfigured } from '../lib/supabase';
 
 function GoogleOfficialIcon() {
@@ -31,6 +32,7 @@ export function AuthModal() {
   const authError = useAuthStore((s) => s.authError);
   const closeAuthModal = useAuthStore((s) => s.closeAuthModal);
   const signInWithGoogle = useAuthStore((s) => s.signInWithGoogle);
+  const uiTheme = usePackagingStore((s) => s.uiTheme);
 
   const [submitting, setSubmitting] = useState(false);
 
@@ -69,61 +71,40 @@ export function AuthModal() {
         if (e.target === e.currentTarget) closeAuthModal();
       }}
     >
-      <div className="relative w-full max-w-[360px] rounded-2xl border border-[#3a3a42] bg-[#222226] p-6 text-[#ececec] shadow-[0_24px_60px_rgba(0,0,0,0.55)]">
+      <div className="relative w-full max-w-[360px] rounded-2xl border border-[var(--ui-border)] bg-[var(--ui-popover)] p-6 text-[var(--ui-text)] shadow-[0_24px_60px_rgba(0,0,0,0.4)]">
         <button
           type="button"
           onClick={closeAuthModal}
           aria-label="Cerrar ventana"
-          className="absolute right-3.5 top-3.5 flex h-7 w-7 items-center justify-center rounded-md text-[#8a8a94] transition-colors hover:bg-[#323238] hover:text-white"
+          className="absolute right-3.5 top-3.5 flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--ui-text-muted)] transition-colors hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]"
         >
           <X className="h-4 w-4" />
         </button>
 
-        {/* PackStudio Emblem */}
+        {/* Official PackStudio Isotype */}
         <div className="mb-4 flex flex-col items-center text-center">
-          <div className="mb-3 flex h-10 w-10 items-center justify-center rounded-xl border border-[#0d99ff]/30 bg-[#0d99ff]/12 text-[#0d99ff]">
-            <svg
-              viewBox="0 0 28 28"
-              className="h-5 w-5"
-              fill="none"
-              aria-hidden="true"
-            >
-              <polygon
-                points="14,3.5 23.5,8.7 14,13.9 4.5,8.7"
-                fill="currentColor"
-                fillOpacity="0.14"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinejoin="round"
-              />
-              <polygon
-                points="4.5,8.7 14,13.9 14,24.5 4.5,19.3"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinejoin="round"
-              />
-              <polygon
-                points="23.5,8.7 14,13.9 14,24.5 23.5,19.3"
-                stroke="currentColor"
-                strokeWidth="1.7"
-                strokeLinejoin="round"
-              />
-            </svg>
+          <div className="brand-active-card mb-3 flex h-11 w-11 items-center justify-center rounded-xl border border-[var(--ui-brand-border)] bg-[var(--ui-brand-tint)] p-2">
+            <img
+              src={`${import.meta.env.BASE_URL}brand/logo-icon-${uiTheme === 'dark' ? 'white' : 'black'}.png`}
+              alt="PackStudio"
+              draggable={false}
+              className="h-6 w-6 object-contain"
+            />
           </div>
 
           <h2
             id="packstudio-auth-title"
-            className="text-[16px] font-semibold tracking-[-0.015em] text-white"
+            className="text-[16px] font-semibold tracking-[-0.015em] text-[var(--ui-text)]"
           >
             Guarda tus presets en la nube
           </h2>
-          <p className="mt-1.5 max-w-[280px] text-[12px] leading-relaxed text-[#a1a1aa]">
+          <p className="mt-1.5 max-w-[280px] text-[12px] leading-relaxed text-[var(--ui-text-secondary)]">
             Accede a tus troqueles y configuraciones desde cualquier dispositivo.
           </p>
         </div>
 
         {authError && (
-          <div className="mb-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-center text-[11px] text-red-300">
+          <div className="mb-3 rounded-lg border border-red-500/30 bg-red-500/10 px-3 py-2 text-center text-[11px] text-red-400">
             {authError}
           </div>
         )}
@@ -133,7 +114,7 @@ export function AuthModal() {
           type="button"
           onClick={handleGoogleClick}
           disabled={submitting || !isSupabaseConfigured}
-          className="flex h-10 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg bg-white px-4 text-[12.5px] font-medium text-[#18181b] shadow-sm transition-colors hover:bg-[#f4f4f5] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55"
+          className="flex h-10 w-full cursor-pointer items-center justify-center gap-2.5 rounded-lg border border-[var(--ui-border)] bg-white px-4 text-[12.5px] font-medium text-[#18181b] shadow-sm transition-colors hover:bg-[#f4f4f5] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-55"
         >
           <GoogleOfficialIcon />
           <span>
@@ -145,7 +126,7 @@ export function AuthModal() {
         <button
           type="button"
           onClick={closeAuthModal}
-          className="mt-2.5 flex h-9 w-full cursor-pointer items-center justify-center rounded-lg text-[12px] font-medium text-[#9a9aa4] transition-colors hover:bg-[#2c2c32] hover:text-[#e4e4e7]"
+          className="mt-2.5 flex h-9 w-full cursor-pointer items-center justify-center rounded-lg text-[12px] font-medium text-[var(--ui-text-secondary)] transition-colors hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]"
         >
           Seguir sin cuenta
         </button>

@@ -8,11 +8,68 @@
   --color-surface-hover: #333333;
   --color-border: #383838;
   --color-border-subtle: #2f2f2f;
-  --color-accent: #0d99ff;
-  --color-accent-hover: #0088ee;
+  --color-accent: #00229e;
+  --color-accent-hover: #1236b8;
   --color-text-primary: #ececec;
   --color-text-secondary: #a1a1a1;
   --color-text-muted: #6e6e6e;
+}
+
+/* Semantic UI Theme Tokens — Dark Mode (Default) & Light Mode + Official Brand #00229E */
+:root {
+  --ui-bg: #18181b;
+  --ui-panel: #1e1e22;
+  --ui-topbar: #1e1e22;
+  --ui-card: #25252a;
+  --ui-surface: #2c2c33;
+  --ui-surface-hover: #35353e;
+  --ui-input: #17171b;
+  --ui-popover: #222227;
+  --ui-border: #32323a;
+  --ui-border-strong: #464652;
+  --ui-text: #f0f0f4;
+  --ui-text-secondary: #a1a1aa;
+  --ui-text-muted: #787886;
+  --ui-dock-bg: rgba(30, 30, 34, 0.92);
+  --ui-dock-inner: rgba(20, 20, 24, 0.95);
+  --ui-dock-active: #383842;
+  --ui-dock-track: #3c3c46;
+  --ui-dock-fill: #b8b8c4;
+
+  --ui-brand: #00229e;
+  --ui-brand-hover: #1236b8;
+  --ui-brand-ink: #7c9bff;
+  --ui-brand-border: rgba(91, 127, 255, 0.5);
+  --ui-brand-tint: rgba(0, 34, 158, 0.22);
+  --ui-brand-glow: 0 0 18px rgba(0, 34, 158, 0.28);
+}
+
+html[data-theme="light"] {
+  --ui-bg: #f7f7f8;
+  --ui-panel: #ffffff;
+  --ui-topbar: #ffffff;
+  --ui-card: #f7f7f8;
+  --ui-surface: #efeff1;
+  --ui-surface-hover: #e4e4e7;
+  --ui-input: #ffffff;
+  --ui-popover: #ffffff;
+  --ui-border: #e4e4e7;
+  --ui-border-strong: #d4d4d8;
+  --ui-text: #18181b;
+  --ui-text-secondary: #52525b;
+  --ui-text-muted: #71717a;
+  --ui-dock-bg: rgba(255, 255, 255, 0.93);
+  --ui-dock-inner: #f1f1f4;
+  --ui-dock-active: #ffffff;
+  --ui-dock-track: #d4d4d8;
+  --ui-dock-fill: #71717a;
+
+  --ui-brand: #00229e;
+  --ui-brand-hover: #1236b8;
+  --ui-brand-ink: #00229e;
+  --ui-brand-border: rgba(0, 34, 158, 0.42);
+  --ui-brand-tint: rgba(0, 34, 158, 0.08);
+  --ui-brand-glow: 0 0 18px rgba(0, 34, 158, 0.16);
 }
 
 @layer base {
@@ -24,14 +81,26 @@
     margin: 0;
     padding: 0;
     overflow: hidden;
-    background-color: #1e1e1e;
-    color: #ececec;
+    background-color: var(--ui-bg);
+    color: var(--ui-text);
     font-family: var(--font-sans);
     font-size: 12px;
     line-height: 1.4;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
+}
+
+/* Delicate Apple/Figma brand micro-glow utilities */
+.brand-active-card {
+  border-color: var(--ui-brand-border) !important;
+  box-shadow: var(--ui-brand-glow);
+}
+
+.brand-focus:focus-within,
+.brand-focus:focus {
+  border-color: var(--ui-brand-border) !important;
+  box-shadow: 0 0 0 2px rgba(0, 34, 158, 0.16), var(--ui-brand-glow);
 }
 
 /* Remove default number input spinners */
@@ -56,7 +125,7 @@ input[type="range"].figma-slider {
 input[type="range"].figma-slider::-webkit-slider-runnable-track {
   height: 3px;
   border-radius: 9999px;
-  background: #3d3d3d;
+  background: var(--ui-border-strong);
 }
 
 input[type="range"].figma-slider::-webkit-slider-thumb {
@@ -65,20 +134,19 @@ input[type="range"].figma-slider::-webkit-slider-thumb {
   width: 11px;
   height: 11px;
   border-radius: 9999px;
-  background: #ececec;
-  border: 1.5px solid #1e1e1e;
+  background: var(--ui-text);
+  border: 1.5px solid var(--ui-panel);
   margin-top: -4px;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.35);
   transition: transform 120ms ease, background-color 120ms ease;
 }
 
 input[type="range"].figma-slider:hover::-webkit-slider-thumb {
   transform: scale(1.12);
-  background: #ffffff;
 }
 
 input[type="range"].figma-slider:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid #0d99ff;
+  outline: 2px solid var(--ui-brand-ink);
   outline-offset: 1px;
 }
 
@@ -108,14 +176,20 @@ input[type="range"].figma-fold-range::-webkit-slider-thumb {
   transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
 }
 
+html[data-theme="light"] input[type="range"].figma-fold-range::-webkit-slider-thumb {
+  background: #ffffff;
+  border: 1.5px solid #71717a;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
 input[type="range"].figma-fold-range:hover::-webkit-slider-thumb {
   transform: scale(1.14);
   background: #ffffff;
-  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14), 0 2px 5px rgba(0, 0, 0, 0.5);
+  box-shadow: 0 0 0 3px rgba(161, 161, 170, 0.2), 0 2px 5px rgba(0, 0, 0, 0.35);
 }
 
 input[type="range"].figma-fold-range:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid #a1a1aa;
+  outline: 2px solid var(--ui-brand-ink);
   outline-offset: 2px;
 }
 
@@ -134,10 +208,16 @@ input[type="range"].figma-fold-range::-moz-range-thumb {
   transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
 }
 
+html[data-theme="light"] input[type="range"].figma-fold-range::-moz-range-thumb {
+  background: #ffffff;
+  border: 1.5px solid #71717a;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.18);
+}
+
 /* Sleek macOS / Figma-style thin vertical scrollbars inside side panels */
 .panel-scroll {
   scrollbar-width: thin;
-  scrollbar-color: #3f3f46 transparent;
+  scrollbar-color: var(--ui-border-strong) transparent;
 }
 
 .panel-scroll::-webkit-scrollbar {
@@ -149,14 +229,14 @@ input[type="range"].figma-fold-range::-moz-range-thumb {
 }
 
 .panel-scroll::-webkit-scrollbar-thumb {
-  background: rgba(161, 161, 170, 0.24);
+  background: rgba(161, 161, 170, 0.26);
   border-radius: 9999px;
   border: 1.5px solid transparent;
   background-clip: padding-box;
 }
 
 .panel-scroll::-webkit-scrollbar-thumb:hover {
-  background: rgba(161, 161, 170, 0.42);
+  background: rgba(161, 161, 170, 0.46);
   border: 1.5px solid transparent;
   background-clip: padding-box;
 }

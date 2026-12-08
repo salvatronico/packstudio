@@ -72,7 +72,7 @@ export function HomeOverlay() {
         <AccountMenu variant="home" />
       </div>
 
-      {/* Top Center: Clean Editorial Brand Wordmark + Dynamic Inspiring Tagline */}
+      {/* Top Center: Official PackStudio Full Black Brand Logo + Dynamic Inspiring Tagline */}
       <div
         className={`flex flex-col items-center text-center transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isVisible
@@ -80,41 +80,15 @@ export function HomeOverlay() {
             : '-translate-y-7 opacity-0'
         }`}
       >
-        <div className="flex items-center gap-2.5">
-          <svg
-            viewBox="0 0 28 28"
-            className="h-5 w-5 text-[#111111]"
-            fill="none"
-            aria-hidden="true"
-          >
-            <polygon
-              points="14,3.5 23.5,8.7 14,13.9 4.5,8.7"
-              fill="currentColor"
-              fillOpacity="0.08"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-            <polygon
-              points="4.5,8.7 14,13.9 14,24.5 4.5,19.3"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-            <polygon
-              points="23.5,8.7 14,13.9 14,24.5 23.5,19.3"
-              stroke="currentColor"
-              strokeWidth="1.5"
-              strokeLinejoin="round"
-            />
-          </svg>
-          <span className="text-[20px] font-medium tracking-[-0.03em] text-[#111111]">
-            PackStudio
-          </span>
-        </div>
+        <img
+          src={`${import.meta.env.BASE_URL}brand/logo-full-black.png`}
+          alt="PackStudio"
+          draggable={false}
+          className="h-9 sm:h-10 w-auto select-none object-contain"
+        />
 
         <p
-          className={`mt-2.5 max-w-md text-[14px] sm:text-[15px] font-light tracking-[-0.01em] text-[#5c5c66] transition-all duration-700 delay-100 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`mt-3 max-w-md text-[14px] sm:text-[15px] font-light tracking-[-0.01em] text-[#5c5c66] transition-all duration-700 delay-100 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             entered && isVisible
               ? 'translate-y-0 opacity-100'
               : 'translate-y-2 opacity-0'
@@ -127,9 +101,9 @@ export function HomeOverlay() {
       {/* Center: Intentionally empty & pointer-transparent so user can orbit & zoom the 3D collection */}
       <div className="flex-1" />
 
-      {/* Bottom Center: Single Minimalist Tactile CTA Pill + Subtle Orbit Hint */}
+      {/* Bottom Center: Minimalist Brand CTA Pill + Subtle Orbit Hint + Author Signature */}
       <div
-        className={`flex flex-col items-center gap-3 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        className={`flex flex-col items-center gap-2.5 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
           isVisible
             ? 'translate-y-0 opacity-100'
             : 'translate-y-7 opacity-0'
@@ -138,7 +112,7 @@ export function HomeOverlay() {
         <button
           type="button"
           onClick={enterStudio}
-          className={`group flex h-11 items-center gap-2.5 rounded-full bg-[#18181B] px-7 text-[13px] font-medium tracking-[-0.01em] text-white shadow-[0_10px_30px_rgba(0,0,0,0.14)] ring-1 ring-black/5 transition-all duration-300 hover:bg-[#27272A] hover:shadow-[0_14px_36px_rgba(0,0,0,0.18)] active:scale-[0.98] ${
+          className={`group flex h-11 items-center gap-2.5 rounded-full bg-[#00229E] px-7 text-[13px] font-medium tracking-[-0.01em] text-white shadow-[0_10px_28px_rgba(0,34,158,0.28)] ring-1 ring-[#00229E]/20 transition-all duration-300 hover:bg-[#1236B8] hover:shadow-[0_14px_34px_rgba(0,34,158,0.36)] active:scale-[0.98] ${
             isVisible ? 'pointer-events-auto cursor-pointer' : 'pointer-events-none'
           }`}
         >
@@ -152,6 +126,14 @@ export function HomeOverlay() {
           }`}
         >
           Arrastra para rotar · Scroll para acercar
+        </span>
+
+        <span
+          className={`mt-0.5 text-[10.5px] font-normal tracking-[0.01em] text-[#9b9ba6] transition-opacity duration-700 delay-300 ${
+            entered && isVisible ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          Desarrollado por Salvador Contreras
         </span>
       </div>
     </div>

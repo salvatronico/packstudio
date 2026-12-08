@@ -70,12 +70,12 @@ export function ScrubNumberInput({
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-[11px] font-medium text-[#9a9aa6]">{label}</span>
+      <span className="text-[11px] font-medium text-[var(--ui-text-secondary)]">{label}</span>
       <div
-        className={`group flex h-9 items-center rounded-lg border bg-[#19191d] px-2.5 transition-colors ${
+        className={`brand-focus group flex h-9 items-center rounded-lg border bg-[var(--ui-input)] px-2.5 transition-all ${
           scrubbing
-            ? 'border-[#0d99ff] bg-[#1b1f26]'
-            : 'border-[#35353e] hover:border-[#4b4b58] focus-within:border-[#0d99ff]'
+            ? 'brand-active-card border-[var(--ui-brand-border)]'
+            : 'border-[var(--ui-border)] hover:border-[var(--ui-border-strong)]'
         }`}
       >
         <span
@@ -85,8 +85,8 @@ export function ScrubNumberInput({
           title={`Arrastra horizontalmente para ajustar ${label.toLowerCase()}`}
           className={`mr-2 w-4 cursor-ew-resize select-none text-center text-[11px] font-semibold transition-colors ${
             scrubbing
-              ? 'text-[#0d99ff]'
-              : 'text-[#7c7c88] group-hover:text-[#d4d4dc]'
+              ? 'text-[var(--ui-brand-ink)]'
+              : 'text-[var(--ui-text-muted)] group-hover:text-[var(--ui-text)]'
           }`}
         >
           {shortKey}
@@ -119,10 +119,10 @@ export function ScrubNumberInput({
               e.currentTarget.blur();
             }
           }}
-          className="w-full min-w-0 bg-transparent text-[13px] font-medium text-[#f2f2f5] outline-none tabular-nums"
+          className="w-full min-w-0 bg-transparent text-[13px] font-medium text-[var(--ui-text)] outline-none tabular-nums"
         />
 
-        <span className="ml-1.5 shrink-0 text-[11px] font-medium text-[#70707c]">
+        <span className="ml-1.5 shrink-0 text-[11px] font-medium text-[var(--ui-text-muted)]">
           mm
         </span>
       </div>

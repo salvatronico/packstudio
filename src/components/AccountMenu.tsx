@@ -83,9 +83,9 @@ export function AccountMenu({ variant }: AccountMenuProps) {
       <button
         type="button"
         onClick={openAuthModal}
-        className="flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-[#383838] bg-[#2c2c2c] px-2.5 text-[11px] font-medium text-[#dcdcdc] transition-colors hover:bg-[#353535] hover:text-white"
+        className="flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] px-2.5 text-[11.5px] font-medium text-[var(--ui-text)] transition-colors hover:border-[var(--ui-border-strong)] hover:bg-[var(--ui-surface-hover)]"
       >
-        <UserIcon className="h-3.5 w-3.5 shrink-0 text-[#a1a1a1]" />
+        <UserIcon className="h-3.5 w-3.5 shrink-0 text-[var(--ui-text-secondary)]" />
         <span>Iniciar sesión</span>
       </button>
     );
@@ -99,7 +99,7 @@ export function AccountMenu({ variant }: AccountMenuProps) {
 
   const syncDotClass =
     syncStatus === 'syncing'
-      ? 'bg-[#0d99ff] animate-pulse'
+      ? 'bg-[var(--ui-brand-ink)] animate-pulse'
       : syncStatus === 'error'
         ? 'bg-amber-400'
         : 'bg-emerald-400';
@@ -116,7 +116,7 @@ export function AccountMenu({ variant }: AccountMenuProps) {
         className={`relative flex cursor-pointer items-center justify-center rounded-full transition-all ${
           isHome
             ? 'h-8 w-8 border border-black/12 bg-white/90 shadow-[0_2px_10px_rgba(0,0,0,0.06)] hover:ring-2 hover:ring-black/10'
-            : 'h-7 w-7 border border-[#45454c] bg-[#2f2f35] hover:ring-2 hover:ring-[#0d99ff]/50'
+            : 'h-7 w-7 border border-[var(--ui-border-strong)] bg-[var(--ui-surface)] hover:ring-2 hover:ring-[var(--ui-brand-border)]'
         }`}
       >
         {avatarUrl ? (
@@ -130,7 +130,7 @@ export function AccountMenu({ variant }: AccountMenuProps) {
         ) : (
           <span
             className={`text-[10.5px] font-semibold tracking-tight ${
-              isHome ? 'text-[#18181b]' : 'text-[#ececec]'
+              isHome ? 'text-[#18181b]' : 'text-[var(--ui-text)]'
             }`}
           >
             {initials}
@@ -138,7 +138,7 @@ export function AccountMenu({ variant }: AccountMenuProps) {
         )}
         <span
           className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 ${
-            isHome ? 'border-[#f8f9fa]' : 'border-[#252525]'
+            isHome ? 'border-[#f8f9fa]' : 'border-[var(--ui-topbar)]'
           } ${syncDotClass}`}
         />
       </button>
@@ -148,7 +148,7 @@ export function AccountMenu({ variant }: AccountMenuProps) {
           className={`absolute right-0 z-[60] mt-2 w-64 rounded-xl border p-3 shadow-2xl backdrop-blur-md ${
             isHome
               ? 'border-black/10 bg-white/96 text-[#18181b]'
-              : 'border-[#3d3d44] bg-[#232327]/98 text-[#ececec]'
+              : 'border-[var(--ui-border)] bg-[var(--ui-popover)] text-[var(--ui-text)]'
           }`}
         >
           {/* User Identity Header */}
@@ -157,7 +157,7 @@ export function AccountMenu({ variant }: AccountMenuProps) {
               className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full border ${
                 isHome
                   ? 'border-black/10 bg-[#f4f4f5] text-[#18181b]'
-                  : 'border-[#45454c] bg-[#2e2e34] text-white'
+                  : 'border-[var(--ui-border-strong)] bg-[var(--ui-surface)] text-[var(--ui-text)]'
               }`}
             >
               {avatarUrl ? (
@@ -181,7 +181,7 @@ export function AccountMenu({ variant }: AccountMenuProps) {
                   className={`shrink-0 rounded px-1.5 py-0.5 text-[9.5px] font-medium ${
                     isHome
                       ? 'bg-[#f4f4f5] text-[#52525b] border border-black/6'
-                      : 'bg-[#1a1a1e] text-[#a1a1aa] border border-[#36363d]'
+                      : 'bg-[var(--ui-card)] text-[var(--ui-text-secondary)] border border-[var(--ui-border)]'
                   }`}
                 >
                   {planLabel}
@@ -189,7 +189,7 @@ export function AccountMenu({ variant }: AccountMenuProps) {
               </div>
               <p
                 className={`truncate text-[10.5px] ${
-                  isHome ? 'text-[#71717a]' : 'text-[#8e8e98]'
+                  isHome ? 'text-[#71717a]' : 'text-[var(--ui-text-muted)]'
                 }`}
                 title={displayEmail}
               >
@@ -201,7 +201,7 @@ export function AccountMenu({ variant }: AccountMenuProps) {
           {/* Sync Status + Presets Count */}
           <div
             className={`space-y-1.5 border-y py-2.5 text-[11px] ${
-              isHome ? 'border-black/8' : 'border-[#33333a]'
+              isHome ? 'border-black/8' : 'border-[var(--ui-border)]'
             }`}
           >
             <div className="flex items-center justify-between">
@@ -210,10 +210,10 @@ export function AccountMenu({ variant }: AccountMenuProps) {
                   syncStatus === 'error'
                     ? 'text-amber-500'
                     : syncStatus === 'syncing'
-                      ? 'text-[#0d99ff]'
+                      ? 'text-[var(--ui-brand-ink)]'
                       : isHome
                         ? 'text-emerald-600'
-                        : 'text-emerald-400'
+                        : 'text-emerald-500'
                 }`}
               >
                 {syncStatus === 'syncing' ? (
@@ -271,11 +271,11 @@ export function AccountMenu({ variant }: AccountMenuProps) {
 
             <div
               className={`flex items-center justify-between ${
-                isHome ? 'text-[#52525b]' : 'text-[#a1a1aa]'
+                isHome ? 'text-[#52525b]' : 'text-[var(--ui-text-secondary)]'
               }`}
             >
               <span className="flex items-center gap-1.5">
-                <Bookmark className="h-3.5 w-3.5 text-[#0d99ff]" />
+                <Bookmark className="h-3.5 w-3.5 text-[var(--ui-brand-ink)]" />
                 <span>Presets guardados</span>
               </span>
               <span className="font-semibold tabular-nums">
@@ -294,7 +294,7 @@ export function AccountMenu({ variant }: AccountMenuProps) {
             className={`mt-2 flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg text-[11.5px] font-medium transition-colors ${
               isHome
                 ? 'text-[#52525b] hover:bg-red-50 hover:text-red-600'
-                : 'text-[#b5b5be] hover:bg-red-500/12 hover:text-red-300'
+                : 'text-[var(--ui-text-secondary)] hover:bg-red-500/12 hover:text-red-400'
             }`}
           >
             <LogOut className="h-3.5 w-3.5" />

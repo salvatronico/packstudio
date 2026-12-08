@@ -14,6 +14,7 @@ export type { PackagingDimensions, PackagingFormatId, PresetCategory };
 export type MaterialType = 'white-cardboard' | 'kraft' | 'black-cardboard';
 export type FinishType = 'matte' | 'satin';
 export type InkMode = 'opaque' | 'direct';
+export type UiTheme = 'dark' | 'light';
 export type ViewMode = '3d' | 'dieline';
 export type LeftPanelTab = 'presets' | 'create';
 export type CameraPreset = 'iso' | 'front' | 'back' | 'side' | 'top';
@@ -306,7 +307,91 @@ export const MATERIAL_CONFIGS: Record<MaterialType, MaterialConfig> = {
 };
 
 const CUSTOM_PRESETS_STORAGE_KEY = 'packstudio:custom-presets:v1';
+const UI_THEME_STORAGE_KEY = 'packstudio:ui-theme:v1';
 export const ONBOARDING_STORAGE_KEY = 'packstudio_onboarding_completed';
+
+function readStoredUiTheme(): UiTheme {
+  try {
+    const val = window.localStorage.getItem(UI_THEME_STORAGE_KEY);
+    if (val === 'light' || val === 'dark') return val;
+  } catch {
+    // Ignore storage restrictions
+  }
+  return 'dark';
+}
+
+function writeStoredUiTheme(theme: UiTheme) {
+  try {
+    window.localStorage.setItem(UI_THEME_STORAGE_KEY, theme);
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
+export interface HistorySnapshot {
+  formatId: PackagingFormatId;
+  dimensions: PackagingDimensions;
+  activePresetId: string | null;
+  finish: FinishType;
+  studioBg: string;
+  uploadedTexture: UploadedTexture | null;
+}
+
+const MAX_HISTORY_STEPS = 50;
+const HISTORY_COALESCE_MS = 400;
+let lastHistoryCoalesceKey: string | null = null;
+let lastHistoryCoalesceAt = 0;
+
+function resetHistoryCoalesce() {
+  lastHistoryCoalesceKey = null;
+  lastHistoryCoalesceAt = 0;
+}
+
+function captureSnapshot(state: {
+  formatId: PackagingFormatId;
+  dimensions: PackagingDimensions;
+  activePresetId: string | null;
+  finish: FinishType;
+  studioBg: string;
+  uploadedTexture: UploadedTexture | null;
+}): HistorySnapshot {
+  return {
+    formatId: state.formatId,
+    dimensions: { ...state.dimensions },
+    activePresetId: state.activePresetId,
+    finish: state.finish,
+    studioBg: state.studioBg,
+    uploadedTexture: state.uploadedTexture,
+  };
+}
+
+function pushHistory(
+  state: PackagingState,
+  coalesceKey?: string
+): Pick<PackagingState, 'historyPast' | 'historyFuture'> {
+  const now = Date.now();
+  if (
+    coalesceKey &&
+    lastHistoryCoalesceKey === coalesceKey &&
+    now - lastHistoryCoalesceAt < HISTORY_COALESCE_MS &&
+    state.historyPast.length > 0
+  ) {
+    lastHistoryCoalesceAt = now;
+    return {
+      historyPast: state.historyPast,
+      historyFuture: [],
+    };
+  }
+  lastHistoryCoalesceKey = coalesceKey ?? null;
+  lastHistoryCoalesceAt = coalesceKey ? now : 0;
+  const nextPast = [...state.historyPast, captureSnapshot(state)].slice(
+    -MAX_HISTORY_STEPS
+  );
+  return {
+    historyPast: nextPast,
+    historyFuture: [],
+  };
+}
 
 function hasCompletedOnboarding(): boolean {
   try {
@@ -325,6 +410,7 @@ function markOnboardingCompleted() {
 }
 
 export interface CloudUserPreferences {
+  uiTheme?: UiTheme;
   studioBg?: string;
   showFloorGrid?: boolean;
   showDimensionGuides?: boolean;
@@ -424,6 +510,9 @@ interface PackagingState {
   uploadedTexture: UploadedTexture | null;
 
   // UI & Viewport helpers
+  uiTheme: UiTheme;
+  historyPast: HistorySnapshot[];
+  historyFuture: HistorySnapshot[];
   leftTab: LeftPanelTab;
   leftPanelCollapsed: boolean;
   rightPanelCollapsed: boolean;
@@ -501,6 +590,10 @@ interface PackagingState {
   setInkMode: (inkMode: InkMode) => void;
   setShowUvGuide: (show: boolean) => void;
   setStudioBg: (hex: string) => void;
+  setUiTheme: (theme: UiTheme) => void;
+  toggleUiTheme: () => void;
+  undo: () => void;
+  redo: () => void;
   setUploadedTexture: (texture: UploadedTexture | null) => void;
   loadArtworkFile: (file: File) => Promise<void>;
   loadSampleArtwork: () => void;
@@ -539,6 +632,9 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
   studioBg: '#eceef2',
   uploadedTexture: null,
 
+  uiTheme: readStoredUiTheme(),
+  historyPast: [],
+  historyFuture: [],
   leftTab: 'presets',
   leftPanelCollapsed: false,
   rightPanelCollapsed: false,
@@ -724,36 +820,52 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
 
   setFormat: (formatId) => {
     const fmt = getPackagingFormat(formatId);
-    set((state) => ({
-      formatId,
-      dimensions: { ...fmt.defaultDimensions },
-      activePresetId: null,
-      cameraRequest: {
-        preset: state.viewMode === 'dieline' ? 'top' : 'iso',
-        nonce: (state.cameraRequest?.nonce ?? 0) + 1,
-      },
-    }));
+    set((state) => {
+      if (state.formatId === formatId) return state;
+      return {
+        ...pushHistory(state),
+        formatId,
+        dimensions: { ...fmt.defaultDimensions },
+        activePresetId: null,
+        cameraRequest: {
+          preset: state.viewMode === 'dieline' ? 'top' : 'iso',
+          nonce: (state.cameraRequest?.nonce ?? 0) + 1,
+        },
+      };
+    });
   },
 
   setDimension: (key, value) =>
-    set((state) => ({
-      dimensions: {
-        ...state.dimensions,
-        [key]: clampDimensionForFormat(state.formatId, key, value),
-      },
-      activePresetId: null,
-    })),
+    set((state) => {
+      const clamped = clampDimensionForFormat(state.formatId, key, value);
+      if (state.dimensions[key] === clamped) return state;
+      return {
+        ...pushHistory(state, `dim:${key}`),
+        dimensions: {
+          ...state.dimensions,
+          [key]: clamped,
+        },
+        activePresetId: null,
+      };
+    }),
 
   setDimensions: (dims, autoFrame = false) =>
     set((state) => {
       const next = { ...state.dimensions };
+      let changed = false;
       (Object.keys(dims) as Array<keyof PackagingDimensions>).forEach((k) => {
         const val = dims[k];
         if (typeof val === 'number') {
-          next[k] = clampDimensionForFormat(state.formatId, k, val);
+          const clamped = clampDimensionForFormat(state.formatId, k, val);
+          if (next[k] !== clamped) {
+            next[k] = clamped;
+            changed = true;
+          }
         }
       });
+      if (!changed) return state;
       return {
+        ...pushHistory(state, 'dims:batch'),
         dimensions: next,
         activePresetId: null,
         cameraRequest: autoFrame
@@ -769,6 +881,7 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
     const preset = PACKAGING_PRESETS.find((p) => p.id === presetId);
     if (!preset) return;
     set((state) => ({
+      ...pushHistory(state),
       formatId: preset.formatId,
       dimensions: clampDimensionsForFormat(preset.formatId, preset.dimensions),
       material: 'white-cardboard',
@@ -790,9 +903,9 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
       name,
       formatId: state.formatId,
       dimensions: { ...state.dimensions },
-      material: state.material,
+      material: 'white-cardboard',
       finish: state.finish,
-      inkMode: state.inkMode,
+      inkMode: 'opaque',
       createdAt: Date.now(),
     };
     const next = [entry, ...state.customPresets];
@@ -815,11 +928,12 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
     const preset = get().customPresets.find((p) => p.id === presetId);
     if (!preset) return;
     set((state) => ({
+      ...pushHistory(state),
       formatId: preset.formatId,
       dimensions: clampDimensionsForFormat(preset.formatId, preset.dimensions),
-      material: preset.material,
+      material: 'white-cardboard',
       finish: preset.finish,
-      inkMode: preset.inkMode ?? state.inkMode,
+      inkMode: 'opaque',
       activePresetId: preset.id,
       cameraRequest: {
         preset: state.viewMode === 'dieline' ? 'top' : 'iso',
@@ -866,6 +980,10 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
   applyCloudPreferences: (prefs) =>
     set((state) => {
       const next: Partial<PackagingState> = {};
+      if (prefs.uiTheme === 'dark' || prefs.uiTheme === 'light') {
+        writeStoredUiTheme(prefs.uiTheme);
+        next.uiTheme = prefs.uiTheme;
+      }
       if (typeof prefs.studioBg === 'string' && /^#[0-9a-fA-F]{6}$/.test(prefs.studioBg)) {
         next.studioBg = prefs.studioBg;
       }
@@ -961,17 +1079,100 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
   },
 
   setMaterial: (material) => set({ material }),
-  setFinish: (finish) => set({ finish }),
-  setInkMode: (inkMode) => set({ inkMode }),
+  setFinish: (finish) =>
+    set((state) => {
+      if (state.finish === finish) return state;
+      return {
+        ...pushHistory(state),
+        finish,
+      };
+    }),
+  setInkMode: () => set({ inkMode: 'opaque' }),
   setShowUvGuide: (showUvGuide) => set({ showUvGuide }),
-  setStudioBg: (studioBg) => set({ studioBg }),
+  setStudioBg: (studioBg) =>
+    set((state) => {
+      if (state.studioBg.toLowerCase() === studioBg.toLowerCase()) return state;
+      return {
+        ...pushHistory(state, 'studioBg'),
+        studioBg,
+      };
+    }),
+
+  setUiTheme: (uiTheme) => {
+    writeStoredUiTheme(uiTheme);
+    set({ uiTheme });
+  },
+
+  toggleUiTheme: () => {
+    const next: UiTheme = get().uiTheme === 'dark' ? 'light' : 'dark';
+    writeStoredUiTheme(next);
+    set({ uiTheme: next });
+  },
+
+  undo: () =>
+    set((state) => {
+      if (state.historyPast.length === 0) return state;
+      resetHistoryCoalesce();
+      const previous = state.historyPast[state.historyPast.length - 1];
+      const nextPast = state.historyPast.slice(0, -1);
+      const nextFuture = [captureSnapshot(state), ...state.historyFuture].slice(
+        0,
+        MAX_HISTORY_STEPS
+      );
+      const formatChanged = previous.formatId !== state.formatId;
+      return {
+        formatId: previous.formatId,
+        dimensions: { ...previous.dimensions },
+        activePresetId: previous.activePresetId,
+        finish: previous.finish,
+        studioBg: previous.studioBg,
+        uploadedTexture: previous.uploadedTexture,
+        showUvGuide: previous.uploadedTexture ? false : state.showUvGuide,
+        historyPast: nextPast,
+        historyFuture: nextFuture,
+        cameraRequest: formatChanged
+          ? {
+              preset: state.viewMode === 'dieline' ? 'top' : 'iso',
+              nonce: (state.cameraRequest?.nonce ?? 0) + 1,
+            }
+          : state.cameraRequest,
+      };
+    }),
+
+  redo: () =>
+    set((state) => {
+      if (state.historyFuture.length === 0) return state;
+      resetHistoryCoalesce();
+      const nextSnap = state.historyFuture[0];
+      const nextFuture = state.historyFuture.slice(1);
+      const nextPast = [...state.historyPast, captureSnapshot(state)].slice(
+        -MAX_HISTORY_STEPS
+      );
+      const formatChanged = nextSnap.formatId !== state.formatId;
+      return {
+        formatId: nextSnap.formatId,
+        dimensions: { ...nextSnap.dimensions },
+        activePresetId: nextSnap.activePresetId,
+        finish: nextSnap.finish,
+        studioBg: nextSnap.studioBg,
+        uploadedTexture: nextSnap.uploadedTexture,
+        showUvGuide: nextSnap.uploadedTexture ? false : state.showUvGuide,
+        historyPast: nextPast,
+        historyFuture: nextFuture,
+        cameraRequest: formatChanged
+          ? {
+              preset: state.viewMode === 'dieline' ? 'top' : 'iso',
+              nonce: (state.cameraRequest?.nonce ?? 0) + 1,
+            }
+          : state.cameraRequest,
+      };
+    }),
 
   setUploadedTexture: (texture) =>
     set((state) => {
-      if (state.uploadedTexture?.url.startsWith('blob:')) {
-        URL.revokeObjectURL(state.uploadedTexture.url);
-      }
+      if (state.uploadedTexture === texture) return state;
       return {
+        ...pushHistory(state),
         uploadedTexture: texture,
         showUvGuide: texture ? false : state.showUvGuide,
       };
@@ -1047,6 +1248,7 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
     set((state) => {
       const fmt = getPackagingFormat(state.formatId);
       return {
+        ...pushHistory(state),
         dimensions: { ...fmt.defaultDimensions },
         activePresetId: null,
         cameraRequest: {
@@ -1058,28 +1260,24 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
 
   resetScene: () => {
     cancelActiveFoldAnimation();
-    set((state) => {
-      if (state.uploadedTexture?.url.startsWith('blob:')) {
-        URL.revokeObjectURL(state.uploadedTexture.url);
-      }
-      return {
-        formatId: initialPreset.formatId,
-        dimensions: { ...initialPreset.dimensions },
-        activePresetId: initialPreset.id,
-        viewMode: '3d',
-        foldProgress: 1,
-        isAnimatingFold: false,
-        material: initialPreset.material,
-        finish: initialPreset.finish,
-        inkMode: 'opaque',
-        showUvGuide: false,
-        studioBg: '#eceef2',
-        uploadedTexture: null,
-        cameraRequest: {
-          preset: 'iso',
-          nonce: (state.cameraRequest?.nonce ?? 0) + 1,
-        },
-      };
-    });
+    set((state) => ({
+      ...pushHistory(state),
+      formatId: initialPreset.formatId,
+      dimensions: { ...initialPreset.dimensions },
+      activePresetId: initialPreset.id,
+      viewMode: '3d',
+      foldProgress: 1,
+      isAnimatingFold: false,
+      material: initialPreset.material,
+      finish: initialPreset.finish,
+      inkMode: 'opaque',
+      showUvGuide: false,
+      studioBg: '#eceef2',
+      uploadedTexture: null,
+      cameraRequest: {
+        preset: 'iso',
+        nonce: (state.cameraRequest?.nonce ?? 0) + 1,
+      },
+    }));
   },
 }));

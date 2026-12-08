@@ -5,7 +5,9 @@ import {
   Check,
   Download,
   Loader2,
+  Moon,
   Sparkles,
+  Sun,
   X,
 } from 'lucide-react';
 import {
@@ -68,7 +70,10 @@ export function PresentationTopBar() {
   const presentationHdri = usePackagingStore((s) => s.presentationHdri);
   const presentationSurface = usePackagingStore((s) => s.presentationSurface);
   const presentationAspect = usePackagingStore((s) => s.presentationAspect);
+  const uiTheme = usePackagingStore((s) => s.uiTheme);
+  const returnToHome = usePackagingStore((s) => s.returnToHome);
   const exitPresentation = usePackagingStore((s) => s.exitPresentation);
+  const toggleUiTheme = usePackagingStore((s) => s.toggleUiTheme);
   const setPresentationAspect = usePackagingStore(
     (s) => s.setPresentationAspect
   );
@@ -173,29 +178,42 @@ export function PresentationTopBar() {
 
   return (
     <>
-      <header className="relative z-40 flex h-12 w-full shrink-0 items-center justify-between border-b border-[#34343c] bg-[#1f1f24]/95 px-3.5 backdrop-blur-md">
-        {/* Left: Return cleanly to Studio Editor + Mode Title */}
+      <header className="relative z-40 flex h-12 w-full shrink-0 items-center justify-between border-b border-[var(--ui-border)] bg-[var(--ui-topbar)]/95 px-3.5 backdrop-blur-md transition-colors duration-200">
+        {/* Left: Official Logo + Return cleanly to Studio Editor */}
         <div className="flex items-center gap-2.5">
           <button
             type="button"
+            onClick={returnToHome}
+            title="Volver a la pantalla de inicio"
+            className="hidden sm:flex shrink-0 cursor-pointer items-center rounded-md py-1 pr-0.5 transition-opacity hover:opacity-85"
+          >
+            <img
+              src={`${import.meta.env.BASE_URL}brand/logo-full-${
+                uiTheme === 'dark' ? 'white' : 'black'
+              }.png`}
+              alt="PackStudio"
+              draggable={false}
+              className="h-[20px] w-auto select-none object-contain"
+            />
+          </button>
+
+          <div className="hidden sm:block h-4 w-px bg-[var(--ui-border)]" />
+
+          <button
+            type="button"
             onClick={exitPresentation}
-            className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#3a3a44] bg-[#2a2a31] px-3 text-[12px] font-medium text-[#e4e4e7] transition-colors hover:border-[#4e4e5a] hover:bg-[#34343e] hover:text-white"
+            className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] px-3 text-[12px] font-medium text-[var(--ui-text)] transition-colors hover:border-[var(--ui-border-strong)] hover:bg-[var(--ui-surface-hover)]"
           >
             <ArrowLeft className="h-3.5 w-3.5" />
             <span>Volver al editor</span>
           </button>
-
-          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[#34343e] bg-[#26262c] px-2.5 py-1 text-[11.5px] font-medium text-[#d4d4dc]">
-            <Sparkles className="h-3 w-3 text-[#a1a1aa]" />
-            <span>Render en vivo</span>
-          </span>
         </div>
 
         {/* Center: Compact Photographic Aspect Ratio Selector */}
         <div
           role="radiogroup"
           aria-label="Proporción de encuadre fotográfico"
-          className="flex items-center gap-0.5 rounded-full border border-[#36363e] bg-[#18181c] p-0.5"
+          className="flex items-center gap-0.5 rounded-full border border-[var(--ui-border)] bg-[var(--ui-input)] p-0.5"
         >
           {ASPECT_OPTIONS.map((opt) => {
             const active = presentationAspect === opt.id;
@@ -208,8 +226,8 @@ export function PresentationTopBar() {
                 onClick={() => setPresentationAspect(opt.id)}
                 className={`cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
                   active
-                    ? 'bg-[#35353e] text-white shadow-xs'
-                    : 'text-[#8e8e98] hover:text-[#e4e4e7]'
+                    ? 'bg-[var(--ui-surface-hover)] text-[var(--ui-text)] shadow-xs'
+                    : 'text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]'
                 }`}
               >
                 {opt.label}
@@ -218,7 +236,7 @@ export function PresentationTopBar() {
           })}
         </div>
 
-        {/* Right: 1-Click PNG + Prompt IA · Export Foto PNG Popover · Account */}
+        {/* Right: 1-Click PNG + Prompt IA · Export Foto PNG Popover · Theme Toggle · Account */}
         <div className="flex shrink-0 items-center gap-2">
           {/* Ultra-fast 1-Click Workflow: Download PNG + Copy Live AI Prompt */}
           <button
@@ -226,9 +244,9 @@ export function PresentationTopBar() {
             onClick={() => void executeExport(true)}
             disabled={exportStatus === 'capturing'}
             title="Descarga el PNG HD en el encuadre actual y copia el Prompt IA profesional al portapapeles"
-            className="hidden md:flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3f3f4a] bg-[#2a2a32] px-3 text-[12px] font-medium text-[#e4e4e7] transition-colors hover:border-[#52525b] hover:bg-[#34343e] hover:text-white disabled:opacity-60"
+            className="hidden md:flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] px-3 text-[12px] font-medium text-[var(--ui-text)] transition-colors hover:border-[var(--ui-brand-border)] hover:bg-[var(--ui-surface-hover)] disabled:opacity-60"
           >
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#a1a1aa]" />
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[var(--ui-brand-ink)]" />
             <span>PNG + Prompt IA</span>
           </button>
 
@@ -238,10 +256,10 @@ export function PresentationTopBar() {
               type="button"
               onClick={() => setPopoverOpen((v) => !v)}
               aria-expanded={popoverOpen}
-              className={`flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-[12px] font-semibold transition-colors ${
+              className={`flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-[12px] font-semibold text-white shadow-[0_2px_12px_rgba(0,34,158,0.28)] transition-colors ${
                 popoverOpen
-                  ? 'bg-[#0088ee] text-white'
-                  : 'bg-[#0d99ff] text-white hover:bg-[#0088ee]'
+                  ? 'bg-[#1236B8]'
+                  : 'bg-[#00229E] hover:bg-[#1236B8]'
               }`}
             >
               <Camera className="h-3.5 w-3.5" />
@@ -249,15 +267,15 @@ export function PresentationTopBar() {
             </button>
 
             {popoverOpen && (
-              <div className="absolute right-0 top-9 z-50 w-76 rounded-xl border border-[#3e3e46] bg-[#242429]/98 p-3.5 text-[#ececef] shadow-[0_20px_50px_rgba(0,0,0,0.55)] backdrop-blur-md">
+              <div className="absolute right-0 top-10 z-50 w-76 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-popover)] p-3.5 text-[var(--ui-text)] shadow-[0_20px_50px_rgba(0,0,0,0.45)] backdrop-blur-md">
                 <div className="mb-3 flex items-center justify-between">
-                  <span className="text-[11.5px] font-semibold text-white">
+                  <span className="text-[11.5px] font-semibold text-[var(--ui-text)]">
                     Exportar Fotografía PNG
                   </span>
                   <button
                     type="button"
                     onClick={() => setPopoverOpen(false)}
-                    className="flex h-5 w-5 cursor-pointer items-center justify-center rounded text-[#848490] hover:bg-[#32323a] hover:text-white"
+                    className="flex h-5 w-5 cursor-pointer items-center justify-center rounded text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]"
                   >
                     <X className="h-3.5 w-3.5" />
                   </button>
@@ -265,23 +283,23 @@ export function PresentationTopBar() {
 
                 {/* Quality Selector: 2x HD vs 3x Ultra HD */}
                 <div className="mb-3">
-                  <span className="mb-1.5 block text-[10px] font-medium text-[#90909a]">
+                  <span className="mb-1.5 block text-[10px] font-medium text-[var(--ui-text-secondary)]">
                     Calidad de render
                   </span>
-                  <div className="grid grid-cols-2 gap-1 rounded-md border border-[#36363e] bg-[#19191d] p-0.5">
+                  <div className="grid grid-cols-2 gap-1 rounded-md border border-[var(--ui-border)] bg-[var(--ui-input)] p-0.5">
                     <button
                       type="button"
                       onClick={() => setQuality(2)}
                       className={`flex cursor-pointer flex-col items-center rounded-[4px] py-1.5 transition-colors ${
                         quality === 2
-                          ? 'bg-[#35353e] text-white shadow-xs'
-                          : 'text-[#8e8e98] hover:text-[#dcdce2]'
+                          ? 'bg-[var(--ui-surface-hover)] text-[var(--ui-text)] shadow-xs'
+                          : 'text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]'
                       }`}
                     >
                       <span className="text-[11px] font-semibold leading-tight">
                         2x HD
                       </span>
-                      <span className="text-[9.5px] text-[#8a8a94]">
+                      <span className="text-[9.5px] text-[var(--ui-text-muted)]">
                         Rápido · Web / Redes
                       </span>
                     </button>
@@ -290,14 +308,14 @@ export function PresentationTopBar() {
                       onClick={() => setQuality(3)}
                       className={`flex cursor-pointer flex-col items-center rounded-[4px] py-1.5 transition-colors ${
                         quality === 3
-                          ? 'bg-[#35353e] text-white shadow-xs'
-                          : 'text-[#8e8e98] hover:text-[#dcdce2]'
+                          ? 'bg-[var(--ui-surface-hover)] text-[var(--ui-text)] shadow-xs'
+                          : 'text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]'
                       }`}
                     >
                       <span className="text-[11px] font-semibold leading-tight">
                         3x Ultra HD
                       </span>
-                      <span className="text-[9.5px] text-[#8a8a94]">
+                      <span className="text-[9.5px] text-[var(--ui-text-muted)]">
                         Máxima nitidez
                       </span>
                     </button>
@@ -306,7 +324,7 @@ export function PresentationTopBar() {
 
                 {/* Mode Selector: Full Scene vs Transparent Pre-Lit Packaging Cutout */}
                 <div className="mb-3">
-                  <span className="mb-1.5 block text-[10px] font-medium text-[#90909a]">
+                  <span className="mb-1.5 block text-[10px] font-medium text-[var(--ui-text-secondary)]">
                     Modo de exportación
                   </span>
                   <div className="flex flex-col gap-1.5">
@@ -315,14 +333,14 @@ export function PresentationTopBar() {
                       onClick={() => setMode('full-scene')}
                       className={`flex cursor-pointer flex-col rounded-lg border px-2.5 py-2 text-left transition-colors ${
                         mode === 'full-scene'
-                          ? 'border-[#0d99ff]/80 bg-[#0d99ff]/12 text-white'
-                          : 'border-[#35353e] bg-[#1a1a1f] text-[#c8c8d2] hover:border-[#4c4c58]'
+                          ? 'brand-active-card border-[var(--ui-brand-border)] bg-[var(--ui-brand-tint)] text-[var(--ui-text)]'
+                          : 'border-[var(--ui-border)] bg-[var(--ui-input)] text-[var(--ui-text-secondary)] hover:border-[var(--ui-border-strong)]'
                       }`}
                     >
                       <span className="text-[11px] font-semibold">
                         Escena completa (Render fotográfico)
                       </span>
-                      <span className="mt-0.5 text-[9.5px] text-[#8a8a96]">
+                      <span className="mt-0.5 text-[9.5px] text-[var(--ui-text-muted)]">
                         Incluye fondo 360°, mesa PBR, objetos 3D y sombras.
                       </span>
                     </button>
@@ -332,23 +350,23 @@ export function PresentationTopBar() {
                       onClick={() => setMode('cutout')}
                       className={`flex cursor-pointer flex-col rounded-lg border px-2.5 py-2 text-left transition-colors ${
                         mode === 'cutout'
-                          ? 'border-[#0d99ff]/80 bg-[#0d99ff]/12 text-white'
-                          : 'border-[#35353e] bg-[#1a1a1f] text-[#c8c8d2] hover:border-[#4c4c58]'
+                          ? 'brand-active-card border-[var(--ui-brand-border)] bg-[var(--ui-brand-tint)] text-[var(--ui-text)]'
+                          : 'border-[var(--ui-border)] bg-[var(--ui-input)] text-[var(--ui-text-secondary)] hover:border-[var(--ui-border-strong)]'
                       }`}
                     >
                       <span className="text-[11px] font-semibold">
                         Solo packaging recortado (PNG transparente)
                       </span>
-                      <span className="mt-0.5 text-[9.5px] text-[#8a8a96]">
+                      <span className="mt-0.5 text-[9.5px] text-[var(--ui-text-muted)]">
                         Pre-iluminado con esta luz, listo para Photoshop o IA externa.
                       </span>
                     </button>
                   </div>
                 </div>
 
-                <div className="mb-3 flex items-center justify-between rounded-md bg-[#18181c] px-2.5 py-1.5 text-[10px] text-[#8a8a96]">
+                <div className="mb-3 flex items-center justify-between rounded-md bg-[var(--ui-card)] px-2.5 py-1.5 text-[10px] text-[var(--ui-text-secondary)]">
                   <span>Encuadre activo</span>
-                  <span className="font-semibold text-[#dcdce2]">
+                  <span className="font-semibold text-[var(--ui-text)]">
                     {presentationAspect === 'free' ? 'Libre' : presentationAspect}
                   </span>
                 </div>
@@ -361,7 +379,7 @@ export function PresentationTopBar() {
                     className={`flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md text-[11px] font-semibold transition-colors disabled:opacity-65 ${
                       exportStatus === 'done'
                         ? 'bg-emerald-600 text-white'
-                        : 'bg-[#0d99ff] text-white hover:bg-[#0088ee]'
+                        : 'bg-[#00229E] text-white hover:bg-[#1236B8]'
                     }`}
                   >
                     {exportStatus === 'capturing' ? (
@@ -386,7 +404,7 @@ export function PresentationTopBar() {
                     type="button"
                     onClick={() => void executeExport(false)}
                     disabled={exportStatus === 'capturing'}
-                    className="flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#3a3a44] bg-[#2a2a31] text-[11px] font-medium text-[#dcdce2] transition-colors hover:bg-[#34343e] hover:text-white disabled:opacity-60"
+                    className="flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface)] text-[11px] font-medium text-[var(--ui-text)] transition-colors hover:bg-[var(--ui-surface-hover)] disabled:opacity-60"
                   >
                     <Download className="h-3.5 w-3.5" />
                     <span>Solo descargar PNG {quality}x</span>
@@ -396,7 +414,30 @@ export function PresentationTopBar() {
             )}
           </div>
 
-          <div className="mx-0.5 h-4 w-px bg-[#383840]" />
+          <div className="mx-0.5 h-4 w-px bg-[var(--ui-border)]" />
+
+          <button
+            type="button"
+            onClick={toggleUiTheme}
+            title={
+              uiTheme === 'dark'
+                ? 'Cambiar a Modo Claro'
+                : 'Cambiar a Modo Oscuro'
+            }
+            aria-label={
+              uiTheme === 'dark'
+                ? 'Cambiar a Modo Claro'
+                : 'Cambiar a Modo Oscuro'
+            }
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-text-secondary)] transition-colors hover:border-[var(--ui-border-strong)] hover:bg-[var(--ui-surface-hover)] hover:text-[var(--ui-text)]"
+          >
+            {uiTheme === 'dark' ? (
+              <Sun className="h-3.5 w-3.5" />
+            ) : (
+              <Moon className="h-3.5 w-3.5" />
+            )}
+          </button>
+
           <AccountMenu variant="studio" />
         </div>
       </header>

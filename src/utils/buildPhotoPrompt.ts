@@ -355,15 +355,11 @@ export function buildPhotoPrompt(input: PhotoPromptInput): string {
 
   const inkClauseEn = !input.hasArtwork
     ? 'unprinted tactile raw surface showing authentic micro paper grain'
-    : input.inkMode === 'direct'
-      ? 'printed graphics rendered as authentic offset ink subtly absorbed into the paperboard fibers'
-      : 'printed graphics rendered with crisp opaque white-underbase offset ink keeping brand colors vivid and true';
+    : 'printed graphics rendered with crisp high-resolution offset ink keeping brand colors vivid, sharp, and true';
 
   const inkClauseEs = !input.hasArtwork
     ? 'superficie sin impresión dejando ver el micro-grano real del papel'
-    : input.inkMode === 'direct'
-      ? 'gráficos impresos como tinta offset real sutilmente absorbida por las fibras del cartón'
-      : 'gráficos impresos con tinta offset opaca de base blanca manteniendo los colores de marca vivos y fieles';
+    : 'gráficos impresos con tinta offset de alta definición manteniendo los colores de marca vivos, nítidos y fieles';
 
   const activePropIds = (
     Object.keys(input.props) as PresentationPropId[]

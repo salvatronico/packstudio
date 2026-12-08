@@ -195,6 +195,7 @@ function FormatSilhouetteIcon({
 export function LeftPanel() {
   const leftTab = usePackagingStore((s) => s.leftTab);
   const leftPanelCollapsed = usePackagingStore((s) => s.leftPanelCollapsed);
+  const uiTheme = usePackagingStore((s) => s.uiTheme);
   const formatId = usePackagingStore((s) => s.formatId);
   const dimensions = usePackagingStore((s) => s.dimensions);
   const activePresetId = usePackagingStore((s) => s.activePresetId);
@@ -260,73 +261,88 @@ export function LeftPanel() {
   return (
     <aside
       data-tour="left-panel"
-      className={`flex h-full shrink-0 flex-col overflow-hidden border-r border-[#34343c] bg-[#202024] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+      className={`flex h-full shrink-0 flex-col overflow-hidden border-r border-[var(--ui-border)] bg-[var(--ui-panel)] transition-[width,background-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
         leftPanelCollapsed ? 'w-[44px]' : 'w-[280px]'
       }`}
     >
       {leftPanelCollapsed ? (
         /* Collapsed Minimalist Figma Icon Rail */
-        <div className="flex h-full w-[44px] flex-col items-center py-2.5 gap-1.5">
-          <button
-            type="button"
-            onClick={() => setLeftPanelCollapsed(false)}
-            title="Expandir panel izquierdo (\\)"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-[#a1a1aa] transition-colors hover:bg-[#32323a] hover:text-white"
-          >
-            <PanelLeftOpen className="h-4 w-4" />
-          </button>
+        <div className="flex h-full w-[44px] flex-col items-center justify-between py-2.5">
+          <div className="flex flex-col items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => setLeftPanelCollapsed(false)}
+              title="Expandir panel izquierdo (\\)"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-[var(--ui-text-secondary)] transition-colors hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]"
+            >
+              <PanelLeftOpen className="h-4 w-4" />
+            </button>
 
-          <div className="my-0.5 h-px w-5 bg-[#36363e]" />
+            <div className="my-0.5 h-px w-5 bg-[var(--ui-border)]" />
 
-          <button
-            type="button"
-            onClick={() => {
-              setLeftTab('presets');
-              setLeftPanelCollapsed(false);
-            }}
-            title="Presets"
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors ${
-              leftTab === 'presets'
-                ? 'bg-white/12 text-white'
-                : 'text-[#9a9aa6] hover:bg-[#32323a] hover:text-white'
-            }`}
-          >
-            <Layers className="h-4 w-4" />
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLeftTab('presets');
+                setLeftPanelCollapsed(false);
+              }}
+              title="Presets"
+              className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors ${
+                leftTab === 'presets'
+                  ? 'bg-[var(--ui-brand-tint)] text-[var(--ui-brand-ink)]'
+                  : 'text-[var(--ui-text-secondary)] hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]'
+              }`}
+            >
+              <Layers className="h-4 w-4" />
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              setLeftTab('create');
-              setLeftPanelCollapsed(false);
-            }}
-            title="Crear propio"
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors ${
-              leftTab === 'create'
-                ? 'bg-white/12 text-white'
-                : 'text-[#9a9aa6] hover:bg-[#32323a] hover:text-white'
-            }`}
-          >
-            <SlidersHorizontal className="h-4 w-4" />
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setLeftTab('create');
+                setLeftPanelCollapsed(false);
+              }}
+              title="Crear propio"
+              className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors ${
+                leftTab === 'create'
+                  ? 'bg-[var(--ui-brand-tint)] text-[var(--ui-brand-ink)]'
+                  : 'text-[var(--ui-text-secondary)] hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]'
+              }`}
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+            </button>
+          </div>
+
+          <img
+            src={`${import.meta.env.BASE_URL}brand/logo-icon-${
+              uiTheme === 'dark' ? 'white' : 'black'
+            }.png`}
+            alt="PackStudio"
+            draggable={false}
+            className="h-4 w-4 opacity-45 object-contain"
+          />
         </div>
       ) : (
         <div className="flex h-full w-[280px] flex-col">
           {/* Tab Switcher: Presets vs Crear propio + Collapse */}
-          <div className="flex h-11 shrink-0 items-center border-b border-[#34343c] pl-2.5 pr-2 gap-1">
+          <div className="flex h-11 shrink-0 items-center border-b border-[var(--ui-border)] pl-2.5 pr-2 gap-1">
             <button
               type="button"
               onClick={() => setLeftTab('presets')}
               className={`relative flex flex-1 cursor-pointer items-center justify-center gap-1.5 h-full text-[12.5px] font-medium transition-colors ${
                 leftTab === 'presets'
-                  ? 'text-white'
-                  : 'text-[#8e8e9a] hover:text-[#d4d4dc]'
+                  ? 'text-[var(--ui-text)]'
+                  : 'text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]'
               }`}
             >
-              <Layers className="h-3.5 w-3.5" />
+              <Layers
+                className={`h-3.5 w-3.5 ${
+                  leftTab === 'presets' ? 'text-[var(--ui-brand-ink)]' : ''
+                }`}
+              />
               <span>Presets</span>
               {leftTab === 'presets' && (
-                <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-t bg-[#e4e4e7]" />
+                <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-t bg-[var(--ui-brand-ink)]" />
               )}
             </button>
 
@@ -335,14 +351,18 @@ export function LeftPanel() {
               onClick={() => setLeftTab('create')}
               className={`relative flex flex-1 cursor-pointer items-center justify-center gap-1.5 h-full text-[12.5px] font-medium transition-colors ${
                 leftTab === 'create'
-                  ? 'text-white'
-                  : 'text-[#8e8e9a] hover:text-[#d4d4dc]'
+                  ? 'text-[var(--ui-text)]'
+                  : 'text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]'
               }`}
             >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
+              <SlidersHorizontal
+                className={`h-3.5 w-3.5 ${
+                  leftTab === 'create' ? 'text-[var(--ui-brand-ink)]' : ''
+                }`}
+              />
               <span>Crear propio</span>
               {leftTab === 'create' && (
-                <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-t bg-[#e4e4e7]" />
+                <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-t bg-[var(--ui-brand-ink)]" />
               )}
             </button>
 
@@ -351,7 +371,7 @@ export function LeftPanel() {
               onClick={() => setLeftPanelCollapsed(true)}
               title="Minimizar panel (\\)"
               aria-label="Minimizar panel izquierdo"
-              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#8a8a96] transition-colors hover:bg-[#32323a] hover:text-white"
+              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--ui-text-muted)] transition-colors hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]"
             >
               <PanelLeftClose className="h-4 w-4" />
             </button>
@@ -361,21 +381,21 @@ export function LeftPanel() {
           {leftTab === 'presets' ? (
             <div className="flex min-h-0 flex-1 flex-col">
               {/* Spacious Search & Category Filter Header */}
-              <div className="shrink-0 border-b border-[#2e2e36] p-3.5 pb-3">
-                <div className="mb-2.5 flex h-9 items-center gap-2 rounded-lg border border-[#363640] bg-[#18181c] px-2.5 focus-within:border-[#6e6e7c]">
-                  <Search className="h-3.5 w-3.5 shrink-0 text-[#7c7c88]" />
+              <div className="shrink-0 border-b border-[var(--ui-border)] p-3.5 pb-3">
+                <div className="brand-focus mb-2.5 flex h-9 items-center gap-2 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-input)] px-2.5 transition-all">
+                  <Search className="h-3.5 w-3.5 shrink-0 text-[var(--ui-text-muted)]" />
                   <input
                     type="text"
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     placeholder="Buscar troquel..."
-                    className="w-full min-w-0 bg-transparent text-[12.5px] text-[#f0f0f4] placeholder:text-[#6e6e7a] outline-none"
+                    className="w-full min-w-0 bg-transparent text-[12.5px] text-[var(--ui-text)] placeholder:text-[var(--ui-text-muted)] outline-none"
                   />
                   {searchQuery && (
                     <button
                       type="button"
                       onClick={() => setSearchQuery('')}
-                      className="cursor-pointer text-[#7c7c88] hover:text-[#ececef]"
+                      className="cursor-pointer text-[var(--ui-text-muted)] hover:text-[var(--ui-text)]"
                       title="Limpiar búsqueda"
                     >
                       <X className="h-3.5 w-3.5" />
@@ -394,10 +414,10 @@ export function LeftPanel() {
                         key={pill}
                         type="button"
                         onClick={() => setActiveFilter(pill)}
-                        className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                        className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition-all ${
                           selected
-                            ? 'bg-[#e4e4e7] text-[#18181b]'
-                            : 'border border-[#34343e] bg-[#19191d] text-[#9e9ea8] hover:border-[#4c4c58] hover:text-[#ececef]'
+                            ? 'bg-[#00229E] text-white shadow-[0_2px_10px_rgba(0,34,158,0.25)]'
+                            : 'border border-[var(--ui-border)] bg-[var(--ui-input)] text-[var(--ui-text-secondary)] hover:border-[var(--ui-border-strong)] hover:text-[var(--ui-text)]'
                         }`}
                       >
                         {pill}
@@ -417,11 +437,11 @@ export function LeftPanel() {
                   {filteredCustomPresets.length > 0 && (
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between px-0.5">
-                        <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#9a9aa6]">
-                          <Bookmark className="h-3 w-3 text-[#c8c8d2]" />
+                        <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[var(--ui-text-secondary)]">
+                          <Bookmark className="h-3 w-3 text-[var(--ui-brand-ink)]" />
                           Mis Presets
                         </span>
-                        <span className="text-[11px] text-[#747480] tabular-nums">
+                        <span className="text-[11px] text-[var(--ui-text-muted)] tabular-nums">
                           {filteredCustomPresets.length}
                         </span>
                       </div>
@@ -435,8 +455,8 @@ export function LeftPanel() {
                             key={preset.id}
                             className={`group flex items-center gap-2.5 rounded-xl border p-2.5 transition-all ${
                               isActive
-                                ? 'border-[#646474] bg-[#2e2e36]'
-                                : 'border-[#31313a] bg-[#26262c]/85 hover:border-[#464652] hover:bg-[#2c2c34]'
+                                ? 'brand-active-card border-[var(--ui-brand-border)] bg-[var(--ui-brand-tint)]'
+                                : 'border-[var(--ui-border)] bg-[var(--ui-card)] hover:border-[var(--ui-border-strong)] hover:bg-[var(--ui-surface)]'
                             }`}
                           >
                             <button
@@ -444,7 +464,7 @@ export function LeftPanel() {
                               onClick={() => applyCustomPreset(preset.id)}
                               className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
                             >
-                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#363640] bg-[#1a1a1e]">
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[var(--ui-border)] bg-[var(--ui-input)]">
                                 <FormatSilhouetteIcon
                                   formatId={preset.formatId}
                                   active={isActive}
@@ -452,10 +472,10 @@ export function LeftPanel() {
                                 />
                               </div>
                               <div className="min-w-0 flex-1">
-                                <span className="block truncate text-[12.5px] font-medium text-[#f0f0f4]">
+                                <span className="block truncate text-[12.5px] font-medium text-[var(--ui-text)]">
                                   {preset.name}
                                 </span>
-                                <p className="mt-0.5 truncate text-[11px] text-[#90909c] tabular-nums">
+                                <p className="mt-0.5 truncate text-[11px] text-[var(--ui-text-secondary)] tabular-nums">
                                   {fmt.shortName} · {preset.dimensions.width}×
                                   {preset.dimensions.height}×
                                   {preset.dimensions.depth} mm
@@ -466,7 +486,7 @@ export function LeftPanel() {
                               type="button"
                               onClick={() => deleteCustomPreset(preset.id)}
                               title="Eliminar preset propio"
-                              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#767682] opacity-65 transition-colors hover:bg-[#3a3a44] hover:text-red-400 group-hover:opacity-100"
+                              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[var(--ui-text-muted)] opacity-65 transition-colors hover:bg-[var(--ui-surface-hover)] hover:text-red-400 group-hover:opacity-100"
                             >
                               <Trash2 className="h-3.5 w-3.5" />
                             </button>
@@ -475,14 +495,14 @@ export function LeftPanel() {
                       })}
 
                       {!authUser && (
-                        <div className="mt-1 flex items-start gap-2 rounded-xl border border-[#32323c] bg-[#1a1a1f] p-2.5 text-[11px] leading-snug text-[#9494a0]">
-                          <Cloud className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#a1a1aa]" />
+                        <div className="mt-1 flex items-start gap-2 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-input)] p-2.5 text-[11px] leading-snug text-[var(--ui-text-secondary)]">
+                          <Cloud className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ui-brand-ink)]" />
                           <span>
                             Guardado en este navegador ·{' '}
                             <button
                               type="button"
                               onClick={openAuthModal}
-                              className="cursor-pointer font-medium text-[#e4e4e7] underline underline-offset-2 hover:text-white"
+                              className="cursor-pointer font-medium text-[var(--ui-text)] underline underline-offset-2 hover:text-[var(--ui-brand-ink)]"
                             >
                               Inicia sesión con Google
                             </button>{' '}
@@ -496,16 +516,16 @@ export function LeftPanel() {
                   {/* Empty state when filtering "Mis Presets" and none exist yet */}
                   {activeFilter === 'Mis Presets' &&
                     filteredCustomPresets.length === 0 && (
-                      <div className="rounded-xl border border-dashed border-[#3a3a44] bg-[#1a1a1e]/70 p-5 text-center">
-                        <p className="text-[12.5px] font-medium text-[#d4d4dc]">
+                      <div className="rounded-xl border border-dashed border-[var(--ui-border-strong)] bg-[var(--ui-card)] p-5 text-center">
+                        <p className="text-[12.5px] font-medium text-[var(--ui-text)]">
                           Aún no tienes presets guardados
                         </p>
-                        <p className="mt-1.5 text-[11.5px] text-[#848490]">
+                        <p className="mt-1.5 text-[11.5px] text-[var(--ui-text-muted)]">
                           Crea uno desde la pestaña{' '}
                           <button
                             type="button"
                             onClick={() => setLeftTab('create')}
-                            className="cursor-pointer font-medium text-[#e4e4e7] underline underline-offset-2 hover:text-white"
+                            className="cursor-pointer font-medium text-[var(--ui-brand-ink)] underline underline-offset-2"
                           >
                             Crear propio
                           </button>
@@ -518,10 +538,10 @@ export function LeftPanel() {
                   {filteredCatalogPresets.length > 0 && (
                     <div className="flex flex-col gap-2">
                       <div className="flex items-center justify-between px-0.5">
-                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8c8c98]">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[var(--ui-text-secondary)]">
                           {activeFilter === 'Todos' ? 'Catálogo' : activeFilter}
                         </span>
-                        <span className="text-[11px] text-[#72727e] tabular-nums">
+                        <span className="text-[11px] text-[var(--ui-text-muted)] tabular-nums">
                           {filteredCatalogPresets.length}
                         </span>
                       </div>
@@ -537,15 +557,15 @@ export function LeftPanel() {
                             onClick={() => applyPreset(preset.id)}
                             className={`group flex w-full cursor-pointer items-center gap-3 rounded-xl border p-2.5 text-left transition-all ${
                               isActive
-                                ? 'border-[#646474] bg-[#2e2e36]'
-                                : 'border-[#31313a] bg-[#26262c]/85 hover:border-[#464652] hover:bg-[#2c2c34]'
+                                ? 'brand-active-card border-[var(--ui-brand-border)] bg-[var(--ui-brand-tint)]'
+                                : 'border-[var(--ui-border)] bg-[var(--ui-card)] hover:border-[var(--ui-border-strong)] hover:bg-[var(--ui-surface)]'
                             }`}
                           >
                             <div
                               className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border ${
                                 isActive
-                                  ? 'border-[#525260] bg-[#1a1a1e]'
-                                  : 'border-[#34343e] bg-[#1a1a1e]'
+                                  ? 'border-[var(--ui-brand-border)] bg-[var(--ui-input)]'
+                                  : 'border-[var(--ui-border)] bg-[var(--ui-input)]'
                               }`}
                             >
                               <FormatSilhouetteIcon
@@ -555,17 +575,13 @@ export function LeftPanel() {
                             </div>
 
                             <div className="min-w-0 flex-1">
-                              <span
-                                className={`block truncate text-[12.5px] font-medium ${
-                                  isActive ? 'text-white' : 'text-[#ececef]'
-                                }`}
-                              >
+                              <span className="block truncate text-[12.5px] font-medium text-[var(--ui-text)]">
                                 {preset.name}
                               </span>
-                              <p className="mt-0.5 truncate text-[11px] text-[#92929e]">
+                              <p className="mt-0.5 truncate text-[11px] text-[var(--ui-text-secondary)]">
                                 {fmt.shortName}
                               </p>
-                              <p className="mt-0.5 text-[11px] text-[#7c7c88] tabular-nums">
+                              <p className="mt-0.5 text-[11px] text-[var(--ui-text-muted)] tabular-nums">
                                 {preset.dimensions.width} ×{' '}
                                 {preset.dimensions.height} ×{' '}
                                 {preset.dimensions.depth} mm
@@ -581,7 +597,7 @@ export function LeftPanel() {
                   {activeFilter !== 'Mis Presets' &&
                     filteredCatalogPresets.length === 0 &&
                     filteredCustomPresets.length === 0 && (
-                      <p className="py-8 text-center text-[12px] text-[#848490]">
+                      <p className="py-8 text-center text-[12px] text-[var(--ui-text-muted)]">
                         Sin resultados para "{searchQuery}".
                       </p>
                     )}
@@ -593,13 +609,13 @@ export function LeftPanel() {
             <div className="panel-scroll flex-1 overflow-y-auto p-3.5">
               <div className="flex flex-col gap-3.5">
                 {/* Card 1: Format Grid */}
-                <section className="rounded-xl border border-[#31313a] bg-[#26262c]/85 p-3.5">
+                <section className="rounded-xl border border-[var(--ui-border)] bg-[var(--ui-card)] p-3.5">
                   <div className="mb-2.5 flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#f0f0f4]">
-                      <Layers className="h-3.5 w-3.5 text-[#9a9aa6]" />
+                    <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--ui-text)]">
+                      <Layers className="h-3.5 w-3.5 text-[var(--ui-text-secondary)]" />
                       Estructura base
                     </span>
-                    <span className="text-[11px] text-[#7c7c88] tabular-nums">
+                    <span className="text-[11px] text-[var(--ui-text-muted)] tabular-nums">
                       {PACKAGING_FORMATS.length}
                     </span>
                   </div>
@@ -615,8 +631,8 @@ export function LeftPanel() {
                           onClick={() => setFormat(fmt.id)}
                           className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2.5 text-center transition-all ${
                             selected
-                              ? 'border-[#666678] bg-[#32323c] text-white'
-                              : 'border-[#33333d] bg-[#1a1a1f] text-[#c8c8d2] hover:border-[#4b4b58] hover:bg-[#23232a]'
+                              ? 'brand-active-card border-[var(--ui-brand-border)] bg-[var(--ui-brand-tint)] text-[var(--ui-text)]'
+                              : 'border-[var(--ui-border)] bg-[var(--ui-input)] text-[var(--ui-text-secondary)] hover:border-[var(--ui-border-strong)] hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]'
                           }`}
                         >
                           <FormatSilhouetteIcon
@@ -634,17 +650,17 @@ export function LeftPanel() {
                 </section>
 
                 {/* Card 2: Dimensions (W / H / D only — zero Thickness UI) */}
-                <section className="rounded-xl border border-[#31313a] bg-[#26262c]/85 p-3.5">
+                <section className="rounded-xl border border-[var(--ui-border)] bg-[var(--ui-card)] p-3.5">
                   <div className="mb-3 flex items-center justify-between">
-                    <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#f0f0f4]">
-                      <Ruler className="h-3.5 w-3.5 text-[#9a9aa6]" />
+                    <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[var(--ui-text)]">
+                      <Ruler className="h-3.5 w-3.5 text-[var(--ui-text-secondary)]" />
                       Dimensiones
                     </span>
                     <button
                       type="button"
                       onClick={resetFormatDefaults}
                       title="Restablecer medidas base del formato"
-                      className="flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[#8a8a96] transition-colors hover:bg-[#33333c] hover:text-white"
+                      className="flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[var(--ui-text-muted)] transition-colors hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]"
                     >
                       <RotateCcw className="h-3 w-3" />
                       <span>Base</span>
@@ -676,20 +692,20 @@ export function LeftPanel() {
                     />
                   </div>
 
-                  <div className="mt-3 flex items-center justify-between rounded-lg border border-[#32323c] bg-[#1a1a1e] px-3 py-2 text-[11.5px] tabular-nums">
-                    <span className="text-[#8e8e9a]">Pliego total</span>
-                    <span className="font-semibold text-[#e4e4e7]">
+                  <div className="mt-3 flex items-center justify-between rounded-lg border border-[var(--ui-border)] bg-[var(--ui-input)] px-3 py-2 text-[11.5px] tabular-nums">
+                    <span className="text-[var(--ui-text-secondary)]">Pliego total</span>
+                    <span className="font-semibold text-[var(--ui-text)]">
                       {Math.round(liveLayout.boundingBox.width)} ×{' '}
                       {Math.round(liveLayout.boundingBox.height)} mm
                     </span>
                   </div>
                 </section>
 
-                {/* Card 3: Save Custom Preset */}
-                <section className="rounded-xl border border-[#31313a] bg-[#26262c]/85 p-3.5">
+                {/* Card 3: Save Custom Preset (#00229E Primary Brand CTA) */}
+                <section className="rounded-xl border border-[var(--ui-border)] bg-[var(--ui-card)] p-3.5">
                   <label
                     htmlFor="custom-preset-name"
-                    className="mb-2 block text-[12.5px] font-semibold text-[#f0f0f4]"
+                    className="mb-2 block text-[12.5px] font-semibold text-[var(--ui-text)]"
                   >
                     Guardar como preset
                   </label>
@@ -703,35 +719,35 @@ export function LeftPanel() {
                       if (e.key === 'Enter') handleCreateAndSavePreset();
                     }}
                     placeholder="Mi caja pizza especial"
-                    className="mb-2.5 h-9 w-full rounded-lg border border-[#363640] bg-[#19191d] px-3 text-[12.5px] text-[#f0f0f4] placeholder:text-[#6e6e7a] outline-none focus:border-[#6e6e7c]"
+                    className="brand-focus mb-2.5 h-9 w-full rounded-lg border border-[var(--ui-border)] bg-[var(--ui-input)] px-3 text-[12.5px] text-[var(--ui-text)] placeholder:text-[var(--ui-text-muted)] outline-none transition-all"
                   />
 
                   <button
                     type="button"
                     onClick={handleCreateAndSavePreset}
                     disabled={!newPresetName.trim()}
-                    className="flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#f4f4f5] text-[12px] font-semibold text-[#18181b] shadow-xs transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+                    className="flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#00229E] text-[12px] font-semibold text-white shadow-[0_2px_12px_rgba(0,34,158,0.28)] transition-all hover:bg-[#1236B8] disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     <Save className="h-3.5 w-3.5" />
                     <span>Crear y guardar preset</span>
                   </button>
 
                   {savedToast && (
-                    <div className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-2 text-[11px] font-medium leading-snug text-emerald-300">
+                    <div className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-2 text-[11px] font-medium leading-snug text-emerald-500">
                       <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                       <span>{savedToast}</span>
                     </div>
                   )}
 
                   {!authUser && (
-                    <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-[#32323c] bg-[#1a1a1f] p-2.5 text-[11px] leading-snug text-[#9494a0]">
-                      <Cloud className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#a1a1aa]" />
+                    <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-input)] p-2.5 text-[11px] leading-snug text-[var(--ui-text-secondary)]">
+                      <Cloud className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[var(--ui-brand-ink)]" />
                       <span>
                         Guardado en este navegador ·{' '}
                         <button
                           type="button"
                           onClick={openAuthModal}
-                          className="cursor-pointer font-medium text-[#e4e4e7] underline underline-offset-2 hover:text-white"
+                          className="cursor-pointer font-medium text-[var(--ui-text)] underline underline-offset-2 hover:text-[var(--ui-brand-ink)]"
                         >
                           Inicia sesión con Google
                         </button>{' '}
@@ -745,7 +761,7 @@ export function LeftPanel() {
           )}
 
           {/* Subtle Footer Hint */}
-          <div className="flex h-9 shrink-0 items-center justify-between border-t border-[#34343c] px-3.5 text-[11px] text-[#7c7c88]">
+          <div className="flex h-9 shrink-0 items-center justify-between border-t border-[var(--ui-border)] px-3.5 text-[11px] text-[var(--ui-text-muted)]">
             <span>Arrastrar: orbitar</span>
             <span>Scroll: zoom</span>
           </div>

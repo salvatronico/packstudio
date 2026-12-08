@@ -1,5 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Box, Camera, Check, Download, Sparkles, X } from 'lucide-react';
+import {
+  Camera,
+  Check,
+  Download,
+  Moon,
+  Redo2,
+  Sparkles,
+  Sun,
+  Undo2,
+  X,
+} from 'lucide-react';
 import {
   PACKAGING_PRESETS,
   usePackagingStore,
@@ -23,8 +33,15 @@ export function TopBar() {
   const dimensions = usePackagingStore((s) => s.dimensions);
   const activePresetId = usePackagingStore((s) => s.activePresetId);
   const customPresets = usePackagingStore((s) => s.customPresets);
+  const uiTheme = usePackagingStore((s) => s.uiTheme);
+  const canUndo = usePackagingStore((s) => s.historyPast.length > 0);
+  const canRedo = usePackagingStore((s) => s.historyFuture.length > 0);
+
   const returnToHome = usePackagingStore((s) => s.returnToHome);
   const enterPresentation = usePackagingStore((s) => s.enterPresentation);
+  const toggleUiTheme = usePackagingStore((s) => s.toggleUiTheme);
+  const undo = usePackagingStore((s) => s.undo);
+  const redo = usePackagingStore((s) => s.redo);
 
   const pngPopoverRef = useRef<HTMLDivElement>(null);
 
@@ -84,53 +101,80 @@ export function TopBar() {
     }
   };
 
+  const brandLogoSrc = `${import.meta.env.BASE_URL}brand/logo-full-${
+    uiTheme === 'dark' ? 'white' : 'black'
+  }.png`;
+
   return (
-    <header className="relative z-40 flex h-12 w-full shrink-0 items-center justify-between border-b border-[#34343c] bg-[#222226] px-3.5">
-      {/* Left: Brand Identity */}
-      <button
-        type="button"
-        onClick={returnToHome}
-        title="Volver a la pantalla de inicio"
-        className="group flex shrink-0 cursor-pointer items-center gap-2 rounded-md py-1 pr-1.5 text-left transition-opacity hover:opacity-90"
-      >
-        <div className="flex h-7 w-7 items-center justify-center rounded-md border border-[#3c3c46] bg-[#2c2c32] text-[#e4e4e7] transition-colors group-hover:border-[#52525e] group-hover:text-white">
-          <Box className="h-4 w-4 stroke-[2]" />
+    <header className="relative z-40 flex h-12 w-full shrink-0 items-center justify-between border-b border-[var(--ui-border)] bg-[var(--ui-topbar)] px-3.5 transition-colors duration-200">
+      {/* Left: Official PackStudio Brand Logo + Compact Undo / Redo */}
+      <div className="flex shrink-0 items-center gap-2">
+        <button
+          type="button"
+          onClick={returnToHome}
+          title="Volver a la pantalla de inicio"
+          className="flex shrink-0 cursor-pointer items-center rounded-md py-1 pr-1 transition-opacity hover:opacity-85"
+        >
+          <img
+            src={brandLogoSrc}
+            alt="PackStudio"
+            draggable={false}
+            className="h-[22px] w-auto select-none object-contain"
+          />
+        </button>
+
+        <div className="mx-0.5 h-4 w-px bg-[var(--ui-border)]" />
+
+        {/* Discreet Undo / Redo History Controls */}
+        <div className="flex items-center gap-0.5">
+          <button
+            type="button"
+            onClick={undo}
+            disabled={!canUndo}
+            title="Deshacer (Ctrl+Z)"
+            aria-label="Deshacer"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--ui-text-secondary)] transition-colors hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent"
+          >
+            <Undo2 className="h-3.5 w-3.5" />
+          </button>
+          <button
+            type="button"
+            onClick={redo}
+            disabled={!canRedo}
+            title="Rehacer (Ctrl+Shift+Z)"
+            aria-label="Rehacer"
+            className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-md text-[var(--ui-text-secondary)] transition-colors hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)] disabled:cursor-not-allowed disabled:opacity-35 disabled:hover:bg-transparent"
+          >
+            <Redo2 className="h-3.5 w-3.5" />
+          </button>
         </div>
-        <div className="flex items-baseline gap-2">
-          <span className="text-[13.5px] font-semibold tracking-tight text-[#f0f0f4] group-hover:text-white">
-            PackStudio
-          </span>
-          <span className="hidden lg:inline-block rounded border border-[#34343c] bg-[#1a1a1e] px-1.5 py-0.5 text-[10px] font-medium text-[#8a8a96]">
-            Beta
-          </span>
-        </div>
-      </button>
+      </div>
 
       {/* Center: Clean Minimalist Active Format / Preset Indicator */}
-      <div className="pointer-events-none hidden md:flex items-center gap-2 rounded-full border border-[#32323a] bg-[#1a1a1e]/90 px-3 py-1">
-        <span className="h-1.5 w-1.5 rounded-full bg-[#a1a1aa]" />
-        <span className="max-w-[220px] truncate text-[12px] font-medium text-[#ececef]">
+      <div className="pointer-events-none hidden md:flex items-center gap-2 rounded-full border border-[var(--ui-border)] bg-[var(--ui-card)] px-3 py-1">
+        <span className="h-1.5 w-1.5 rounded-full bg-[var(--ui-brand-ink)]" />
+        <span className="max-w-[220px] truncate text-[12px] font-medium text-[var(--ui-text)]">
           {activeLabel}
         </span>
-        <span className="text-[#4a4a54]">·</span>
-        <span className="text-[11.5px] text-[#9a9aa6] tabular-nums">
+        <span className="text-[var(--ui-border-strong)]">·</span>
+        <span className="text-[11.5px] text-[var(--ui-text-secondary)] tabular-nums">
           {dimensions.width} × {dimensions.height} × {dimensions.depth} mm
         </span>
       </div>
 
-      {/* Right: Render en vivo · Exportar PNG · Account */}
+      {/* Right: Render en vivo (#00229E) · Exportar PNG · Theme Toggle · Account */}
       <div
         data-tour="export-actions"
         className="flex shrink-0 items-center gap-2"
       >
-        {/* Dedicated Live Render Mode */}
+        {/* Primary Brand Action: Render en vivo */}
         <button
           type="button"
           onClick={enterPresentation}
           title="Abrir Render en vivo 3D"
-          className="flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3d3d48] bg-[#2b2b32] px-3 text-[12px] font-medium text-[#ececf0] transition-colors hover:border-[#545462] hover:bg-[#34343d] hover:text-white"
+          className="flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg bg-[#00229E] px-3 text-[12px] font-medium text-white shadow-[0_2px_12px_rgba(0,34,158,0.28)] transition-all hover:bg-[#1236B8] hover:shadow-[0_4px_16px_rgba(0,34,158,0.38)]"
         >
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#c8c8d4]" />
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-white/90" />
           <span>Render en vivo</span>
         </button>
 
@@ -141,26 +185,26 @@ export function TopBar() {
             onClick={() => setPngOpen((v) => !v)}
             aria-expanded={pngOpen}
             title="Exportar render PNG de alta resolución"
-            className={`flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[12px] font-semibold transition-colors ${
+            className={`flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border px-3 text-[12px] font-medium transition-colors ${
               pngOpen
-                ? 'bg-[#e4e4e7] text-[#141418]'
-                : 'bg-[#f4f4f5] text-[#18181b] hover:bg-white'
+                ? 'brand-active-card border-[var(--ui-brand-border)] bg-[var(--ui-surface)] text-[var(--ui-text)]'
+                : 'border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-text)] hover:border-[var(--ui-border-strong)] hover:bg-[var(--ui-surface-hover)]'
             }`}
           >
-            <Camera className="h-3.5 w-3.5 shrink-0" />
+            <Camera className="h-3.5 w-3.5 shrink-0 text-[var(--ui-text-secondary)]" />
             <span>Exportar PNG</span>
           </button>
 
           {pngOpen && (
-            <div className="absolute right-0 top-10 z-50 w-68 rounded-xl border border-[#3d3d46] bg-[#242429] p-3.5 shadow-2xl">
+            <div className="absolute right-0 top-10 z-50 w-68 rounded-xl border border-[var(--ui-border)] bg-[var(--ui-popover)] p-3.5 text-[var(--ui-text)] shadow-2xl">
               <div className="mb-3 flex items-center justify-between">
-                <span className="text-[12px] font-semibold text-[#f0f0f4]">
+                <span className="text-[12px] font-semibold text-[var(--ui-text)]">
                   Exportar Mockup PNG
                 </span>
                 <button
                   type="button"
                   onClick={() => setPngOpen(false)}
-                  className="cursor-pointer rounded p-0.5 text-[#7a7a86] hover:bg-[#33333c] hover:text-white"
+                  className="cursor-pointer rounded p-0.5 text-[var(--ui-text-muted)] hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -168,10 +212,10 @@ export function TopBar() {
 
               {/* Resolution selector */}
               <div className="mb-3">
-                <span className="mb-1.5 block text-[11px] font-medium text-[#92929e]">
+                <span className="mb-1.5 block text-[11px] font-medium text-[var(--ui-text-secondary)]">
                   Resolución
                 </span>
-                <div className="grid grid-cols-3 gap-1 rounded-lg border border-[#36363e] bg-[#1a1a1e] p-0.5">
+                <div className="grid grid-cols-3 gap-1 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-input)] p-0.5">
                   {SCALE_OPTIONS.map((opt) => {
                     const selected = pngScale === opt.value;
                     return (
@@ -181,14 +225,14 @@ export function TopBar() {
                         onClick={() => setPngScale(opt.value)}
                         className={`flex cursor-pointer flex-col items-center justify-center rounded-md py-1.5 transition-colors ${
                           selected
-                            ? 'bg-[#35353e] text-white'
-                            : 'text-[#8e8e98] hover:text-[#dcdce2]'
+                            ? 'bg-[var(--ui-surface-hover)] text-[var(--ui-text)] shadow-xs'
+                            : 'text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]'
                         }`}
                       >
                         <span className="text-[11.5px] font-semibold leading-tight">
                           {opt.label}
                         </span>
-                        <span className="text-[9.5px] text-[#8a8a94]">
+                        <span className="text-[9.5px] text-[var(--ui-text-muted)]">
                           {opt.hint}
                         </span>
                       </button>
@@ -199,17 +243,17 @@ export function TopBar() {
 
               {/* Background selector */}
               <div className="mb-3.5">
-                <span className="mb-1.5 block text-[11px] font-medium text-[#92929e]">
+                <span className="mb-1.5 block text-[11px] font-medium text-[var(--ui-text-secondary)]">
                   Fondo
                 </span>
-                <div className="grid grid-cols-2 gap-1 rounded-lg border border-[#36363e] bg-[#1a1a1e] p-0.5">
+                <div className="grid grid-cols-2 gap-1 rounded-lg border border-[var(--ui-border)] bg-[var(--ui-input)] p-0.5">
                   <button
                     type="button"
                     onClick={() => setPngBg('studio')}
                     className={`h-8 cursor-pointer rounded-md text-[11px] font-medium transition-colors ${
                       pngBg === 'studio'
-                        ? 'bg-[#35353e] text-white'
-                        : 'text-[#8e8e98] hover:text-[#dcdce2]'
+                        ? 'bg-[var(--ui-surface-hover)] text-[var(--ui-text)] shadow-xs'
+                        : 'text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]'
                     }`}
                   >
                     Estudio actual
@@ -219,14 +263,14 @@ export function TopBar() {
                     onClick={() => setPngBg('transparent')}
                     className={`h-8 cursor-pointer rounded-md text-[11px] font-medium transition-colors ${
                       pngBg === 'transparent'
-                        ? 'bg-[#35353e] text-white'
-                        : 'text-[#8e8e98] hover:text-[#dcdce2]'
+                        ? 'bg-[var(--ui-surface-hover)] text-[var(--ui-text)] shadow-xs'
+                        : 'text-[var(--ui-text-secondary)] hover:text-[var(--ui-text)]'
                     }`}
                   >
                     Transparente
                   </button>
                 </div>
-                <p className="mt-1.5 text-[10.5px] text-[#7c7c88]">
+                <p className="mt-1.5 text-[10.5px] text-[var(--ui-text-muted)]">
                   {pngBg === 'transparent'
                     ? 'Exporta PNG con canal alfa real sin fondo, rejilla ni cotas.'
                     : 'Incluye el ciclorama de estudio y las sombras limpias sin cotas.'}
@@ -240,7 +284,7 @@ export function TopBar() {
                 className={`flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg text-[12px] font-semibold transition-colors ${
                   pngStatus === 'done'
                     ? 'bg-emerald-600 text-white'
-                    : 'bg-[#f4f4f5] text-[#18181b] hover:bg-white'
+                    : 'bg-[#00229E] text-white hover:bg-[#1236B8]'
                 }`}
               >
                 {pngStatus === 'done' ? (
@@ -263,7 +307,31 @@ export function TopBar() {
           )}
         </div>
 
-        <div className="mx-0.5 h-4 w-px bg-[#36363e]" />
+        <div className="mx-0.5 h-4 w-px bg-[var(--ui-border)]" />
+
+        {/* Minimalist Dark / Light Theme Toggle */}
+        <button
+          type="button"
+          onClick={toggleUiTheme}
+          title={
+            uiTheme === 'dark'
+              ? 'Cambiar a Modo Claro'
+              : 'Cambiar a Modo Oscuro'
+          }
+          aria-label={
+            uiTheme === 'dark'
+              ? 'Cambiar a Modo Claro'
+              : 'Cambiar a Modo Oscuro'
+          }
+          className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-[var(--ui-border)] bg-[var(--ui-surface)] text-[var(--ui-text-secondary)] transition-colors hover:border-[var(--ui-border-strong)] hover:bg-[var(--ui-surface-hover)] hover:text-[var(--ui-text)]"
+        >
+          {uiTheme === 'dark' ? (
+            <Sun className="h-3.5 w-3.5" />
+          ) : (
+            <Moon className="h-3.5 w-3.5" />
+          )}
+        </button>
+
         <AccountMenu variant="studio" />
       </div>
     </header>

@@ -15,6 +15,7 @@ import { useAuthStore } from './store/useAuthStore';
 
 export function App() {
   const appScreen = usePackagingStore((s) => s.appScreen);
+  const uiTheme = usePackagingStore((s) => s.uiTheme);
   const initAuth = useAuthStore((s) => s.initAuth);
   const oauthErrorBanner = useAuthStore((s) => s.oauthErrorBanner);
   const dismissOAuthErrorBanner = useAuthStore(
@@ -27,8 +28,14 @@ export function App() {
     initAuth();
   }, [initAuth]);
 
+  useEffect(() => {
+    const root = document.documentElement;
+    root.dataset.theme = uiTheme;
+    root.classList.toggle('dark', uiTheme === 'dark');
+  }, [uiTheme]);
+
   return (
-    <div className="relative h-screen w-screen overflow-hidden bg-[#f8f9fa] text-[#ececec]">
+    <div className="relative h-screen w-screen overflow-hidden bg-[#f8f9fa] text-[var(--ui-text)]">
       {/* Single Persistent WebGL 3D Canvas (zero flashes between Home & Studio) */}
       <StudioScene />
 
