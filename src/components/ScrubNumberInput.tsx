@@ -69,13 +69,13 @@ export function ScrubNumberInput({
   };
 
   return (
-    <div className="flex flex-col gap-1">
-      <span className="text-[10px] font-medium text-[#8a8a8a]">{label}</span>
+    <div className="flex flex-col gap-1.5">
+      <span className="text-[11px] font-medium text-[#9a9aa6]">{label}</span>
       <div
-        className={`group flex h-7 items-center rounded-[5px] border bg-[#1e1e1e] px-1.5 transition-colors ${
+        className={`group flex h-9 items-center rounded-lg border bg-[#19191d] px-2.5 transition-colors ${
           scrubbing
-            ? 'border-[#0d99ff]'
-            : 'border-[#383838] hover:border-[#4b4b4b] focus-within:border-[#0d99ff]'
+            ? 'border-[#0d99ff] bg-[#1b1f26]'
+            : 'border-[#35353e] hover:border-[#4b4b58] focus-within:border-[#0d99ff]'
         }`}
       >
         <span
@@ -83,10 +83,10 @@ export function ScrubNumberInput({
           onPointerMove={handleLabelPointerMove}
           onPointerUp={handleLabelPointerUp}
           title={`Arrastra horizontalmente para ajustar ${label.toLowerCase()}`}
-          className={`mr-1.5 w-3.5 cursor-ew-resize select-none text-center text-[10px] font-semibold transition-colors ${
+          className={`mr-2 w-4 cursor-ew-resize select-none text-center text-[11px] font-semibold transition-colors ${
             scrubbing
               ? 'text-[#0d99ff]'
-              : 'text-[#777777] group-hover:text-[#bcbcbc]'
+              : 'text-[#7c7c88] group-hover:text-[#d4d4dc]'
           }`}
         >
           {shortKey}
@@ -119,10 +119,10 @@ export function ScrubNumberInput({
               e.currentTarget.blur();
             }
           }}
-          className="w-full min-w-0 bg-transparent text-[11px] font-medium text-[#ececec] outline-none tabular-nums"
+          className="w-full min-w-0 bg-transparent text-[13px] font-medium text-[#f2f2f5] outline-none tabular-nums"
         />
 
-        <span className="ml-1 shrink-0 text-[10px] font-medium text-[#6e6e6e]">
+        <span className="ml-1.5 shrink-0 text-[11px] font-medium text-[#70707c]">
           mm
         </span>
       </div>

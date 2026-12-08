@@ -3,6 +3,7 @@ import {
   useMemo,
   useRef,
   useState,
+  type ChangeEvent,
   type ReactNode,
   type RefObject,
 } from 'react';
@@ -18,11 +19,17 @@ import {
 import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import {
   Box,
+  Check,
+  Download,
   GraduationCap,
   Grid3X3,
   HelpCircle,
+  Image as ImageIcon,
   LayoutPanelTop,
   RotateCcw,
+  Ruler,
+  Upload,
+  X,
 } from 'lucide-react';
 import {
   usePackagingStore,
@@ -30,6 +37,7 @@ import {
 } from '../store/usePackagingStore';
 import { getPackagingFormat } from '../packaging/registry';
 import { MM_TO_UNITS } from '../packaging/sharedGeometry';
+import { downloadDielineSvg } from '../utils/exportDielineSvg';
 import { PackagingRenderer } from './PackagingRenderer';
 import { HomeShowcase3D } from '../components/HomeShowcase3D';
 import { DimensionCallouts3D } from '../components/DimensionCallouts3D';
@@ -46,9 +54,9 @@ import {
 } from '../utils/studioCaptureBridge';
 
 const HOME_GALLERY_BG = '#f8f9fa';
-const LEFT_PANEL_EXPANDED_W = 240;
-const RIGHT_PANEL_EXPANDED_W = 260;
-const PRESENTATION_PANEL_EXPANDED_W = 290;
+const LEFT_PANEL_EXPANDED_W = 280;
+const RIGHT_PANEL_EXPANDED_W = 296;
+const PRESENTATION_PANEL_EXPANDED_W = 310;
 const COLLAPSED_PANEL_W = 44;
 const TOP_BAR_H = 48;
 
@@ -840,6 +848,7 @@ export function StudioScene() {
   const viewMode = usePackagingStore((s) => s.viewMode);
   const showFloorGrid = usePackagingStore((s) => s.showFloorGrid);
   const showDimensionGuides = usePackagingStore((s) => s.showDimensionGuides);
+  const uploadedTexture = usePackagingStore((s) => s.uploadedTexture);
   const isExportingPng = usePackagingStore((s) => s.isExportingPng);
   const leftPanelCollapsed = usePackagingStore((s) => s.leftPanelCollapsed);
   const rightPanelCollapsed = usePackagingStore((s) => s.rightPanelCollapsed);
@@ -847,19 +856,37 @@ export function StudioScene() {
   const requestCameraPreset = usePackagingStore((s) => s.requestCameraPreset);
   const animateToViewMode = usePackagingStore((s) => s.animateToViewMode);
   const setFoldProgress = usePackagingStore((s) => s.setFoldProgress);
-  const toggleGridAndCallouts = usePackagingStore(
-    (s) => s.toggleGridAndCallouts
+  const setShowFloorGrid = usePackagingStore((s) => s.setShowFloorGrid);
+  const setShowDimensionGuides = usePackagingStore(
+    (s) => s.setShowDimensionGuides
   );
+  const setUploadedTexture = usePackagingStore((s) => s.setUploadedTexture);
+  const loadArtworkFile = usePackagingStore((s) => s.loadArtworkFile);
   const startOnboarding = usePackagingStore((s) => s.startOnboarding);
 
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  const [svgFeedback, setSvgFeedback] = useState<'idle' | 'downloaded'>('idle');
   const [quickDimsPos, setQuickDimsPos] = useState<{ x: number; y: number } | null>(null);
   const [isHomeDragging, setIsHomeDragging] = useState(false);
   const rightDragRef = useRef<{ x: number; y: number; dragged: boolean } | null>(null);
   const homeDriftResumeTimerRef = useRef<number | null>(null);
   const shortcutsRef = useRef<HTMLDivElement>(null);
+  const dockFileInputRef = useRef<HTMLInputElement>(null);
   const cycloramaMeshRef = useRef<THREE.Mesh>(null);
   const gridGroupRef = useRef<THREE.Group>(null);
+
+  const handleDockDownloadSvg = () => {
+    downloadDielineSvg(formatId, dimensions);
+    setSvgFeedback('downloaded');
+    window.setTimeout(() => setSvgFeedback('idle'), 2000);
+  };
+
+  const handleDockArtworkChange = (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    void loadArtworkFile(file);
+    e.target.value = '';
+  };
 
   const isStudio = appScreen === 'studio';
   const isHome = appScreen === 'home';
@@ -904,7 +931,6 @@ export function StudioScene() {
       : THREE.ACESFilmicToneMapping;
 
   const foldPercent = Math.round(foldProgress * 100);
-  const gridOrCalloutsActive = showFloorGrid || showDimensionGuides;
 
   // Clean up Home auto-drift resume timer
   useEffect(() => {
@@ -1206,46 +1232,49 @@ export function StudioScene() {
               : '-translate-y-4 opacity-0'
           }`}
         >
-          <div className="flex items-center gap-2 rounded-md border border-[#383838]/90 bg-[#252525]/88 px-2.5 py-1 backdrop-blur-md shadow-md">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#0d99ff]" />
-            <span className="text-[11px] font-semibold text-[#ffffff]">
+          <div className="flex items-center gap-2 rounded-lg border border-[#383842]/90 bg-[#222226]/88 px-3 py-1.5 backdrop-blur-md shadow-md">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#a1a1aa]" />
+            <span className="text-[11.5px] font-semibold text-[#ffffff]">
               {activeFormat.shortName}
             </span>
-            <span className="text-[#555555]">|</span>
-            <span className="text-[11px] font-medium text-[#ececec] tabular-nums">
+            <span className="text-[#52525c]">|</span>
+            <span className="text-[11.5px] font-medium text-[#dcdce2] tabular-nums">
               {dimensions.width} × {dimensions.height} × {dimensions.depth} mm
-            </span>
-            <span className="text-[#555555]">|</span>
-            <span className="text-[11px] text-[#a1a1a1] tabular-nums">
-              {dimensions.thickness.toFixed(2)} mm
             </span>
           </div>
         </div>
 
-        {/* Bottom-Center Floating Translucent Pill: 3D Armado / Troquel Plano + Enhanced Fold Slider */}
+        {/* Bottom-Center Floating Dual Dock (Minimalist Neutral Greys — Zero Blue):
+            Block 1: [ 3D Armado | Troquel Plano ] + Neutral Grey Slider + %
+            Block 2: [ Descargar SVG ] + [ Subir Diseño ] */}
         <div
-          data-tour="fold-controls"
-          className={`absolute bottom-3.5 left-1/2 max-w-[calc(100%-20px)] -translate-x-1/2 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+          className={`absolute bottom-3.5 left-1/2 flex w-full max-w-[calc(100%-24px)] -translate-x-1/2 flex-wrap items-center justify-center gap-2 transition-all duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isStudio
-              ? 'pointer-events-auto translate-y-0 opacity-100'
-              : 'pointer-events-none translate-y-12 opacity-0'
+              ? 'translate-y-0 opacity-100'
+              : 'translate-y-12 opacity-0'
           }`}
         >
-          <div className="flex items-center gap-2.5 rounded-full border border-[#3c3c44]/90 bg-[#222226]/90 py-1.5 pl-1.5 pr-3.5 backdrop-blur-md shadow-[0_12px_32px_rgba(0,0,0,0.38)]">
+          {/* Block 1: Fold Mode & Neutral Minimalist Slider */}
+          <div
+            data-tour="fold-controls"
+            className={`flex items-center gap-2.5 rounded-full border border-[#3c3c44]/90 bg-[#222226]/90 py-1.5 pl-1.5 pr-3.5 backdrop-blur-md shadow-[0_10px_30px_rgba(0,0,0,0.34)] ${
+              isStudio ? 'pointer-events-auto' : 'pointer-events-none'
+            }`}
+          >
             <div
               role="tablist"
               aria-label="Modo de visualización"
-              className="flex shrink-0 items-center rounded-full border border-[#323238] bg-[#17171a]/95 p-0.5"
+              className="flex shrink-0 items-center rounded-full border border-[#32323a] bg-[#18181c]/95 p-0.5"
             >
               <button
                 type="button"
                 role="tab"
                 aria-selected={viewMode === '3d'}
                 onClick={() => animateToViewMode('3d', 1200)}
-                className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
                   viewMode === '3d'
-                    ? 'bg-[#35353c] text-white shadow-xs'
-                    : 'text-[#9a9aa4] hover:text-[#ececef]'
+                    ? 'bg-[#3a3a42] text-white shadow-xs'
+                    : 'text-[#9696a2] hover:text-[#ececef]'
                 }`}
               >
                 <Box className="h-3.5 w-3.5 shrink-0" />
@@ -1257,10 +1286,10 @@ export function StudioScene() {
                 role="tab"
                 aria-selected={viewMode === 'dieline'}
                 onClick={() => animateToViewMode('dieline', 1200)}
-                className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                className={`flex cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
                   viewMode === 'dieline'
-                    ? 'bg-[#35353c] text-white shadow-xs'
-                    : 'text-[#9a9aa4] hover:text-[#ececef]'
+                    ? 'bg-[#3a3a42] text-white shadow-xs'
+                    : 'text-[#9696a2] hover:text-[#ececef]'
                 }`}
               >
                 <LayoutPanelTop className="h-3.5 w-3.5 shrink-0" />
@@ -1270,10 +1299,10 @@ export function StudioScene() {
 
             <div className="hidden sm:flex shrink-0 items-center gap-2.5">
               <div className="h-4 w-px bg-[#3c3c44]" />
-              <div className="relative flex h-5 w-32 md:w-40 lg:w-44 items-center">
-                <div className="pointer-events-none h-1.5 w-full overflow-hidden rounded-full bg-[#3a3a43] ring-1 ring-white/8">
+              <div className="relative flex h-5 w-28 md:w-36 lg:w-40 items-center">
+                <div className="pointer-events-none h-1.5 w-full overflow-hidden rounded-full bg-[#36363e] ring-1 ring-white/5">
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#0d99ff] to-[#38bdf8]"
+                    className="h-full rounded-full bg-[#a1a1aa]"
                     style={{ width: `${foldPercent}%` }}
                   />
                 </div>
@@ -1288,14 +1317,85 @@ export function StudioScene() {
                   className="figma-fold-range absolute inset-0 h-full w-full"
                 />
               </div>
-              <span className="min-w-[44px] pr-1 text-right text-[11px] font-semibold text-[#ececef] tabular-nums">
+              <span className="min-w-[44px] pr-1 text-right text-[11.5px] font-medium text-[#d4d4dc] tabular-nums">
                 {foldPercent}%
               </span>
             </div>
           </div>
+
+          {/* Block 2: Dieline SVG Download & Artwork Upload Workflow Dock */}
+          <div
+            data-tour="dieline-dock"
+            className={`flex items-center gap-1 rounded-full border border-[#3c3c44]/90 bg-[#222226]/90 p-1.5 backdrop-blur-md shadow-[0_10px_30px_rgba(0,0,0,0.34)] ${
+              isStudio ? 'pointer-events-auto' : 'pointer-events-none'
+            }`}
+          >
+            <button
+              type="button"
+              onClick={handleDockDownloadSvg}
+              title="Descargar troquel vectorial 1:1 en milímetros (Figma / Illustrator)"
+              className={`flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full px-3 text-[11.5px] font-medium transition-colors ${
+                svgFeedback === 'downloaded'
+                  ? 'bg-emerald-500/18 text-emerald-300'
+                  : 'text-[#d8d8e0] hover:bg-[#35353e] hover:text-white'
+              }`}
+            >
+              {svgFeedback === 'downloaded' ? (
+                <>
+                  <Check className="h-3.5 w-3.5 shrink-0" />
+                  <span>SVG descargado</span>
+                </>
+              ) : (
+                <>
+                  <Download className="h-3.5 w-3.5 shrink-0 text-[#a1a1aa]" />
+                  <span>Descargar SVG</span>
+                </>
+              )}
+            </button>
+
+            <div className="h-4 w-px bg-[#3c3c44]" />
+
+            <input
+              ref={dockFileInputRef}
+              type="file"
+              accept=".png,.jpg,.jpeg,.svg,.webp,image/png,image/jpeg,image/svg+xml,image/webp"
+              onChange={handleDockArtworkChange}
+              className="hidden"
+            />
+
+            {uploadedTexture ? (
+              <div className="flex h-7 items-center gap-1.5 rounded-full bg-[#35353e] pl-2.5 pr-1.5 text-[11.5px] font-medium text-[#ececf0]">
+                <ImageIcon className="h-3.5 w-3.5 shrink-0 text-[#c4c4ce]" />
+                <span
+                  className="max-w-[100px] truncate"
+                  title={uploadedTexture.name}
+                >
+                  {uploadedTexture.name}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setUploadedTexture(null)}
+                  title="Quitar diseño"
+                  className="flex h-5 w-5 cursor-pointer items-center justify-center rounded-full text-[#a1a1aa] hover:bg-white/12 hover:text-white"
+                >
+                  <X className="h-3 w-3" />
+                </button>
+              </div>
+            ) : (
+              <button
+                type="button"
+                onClick={() => dockFileInputRef.current?.click()}
+                title="Subir imagen PNG, JPG o SVG del troquel"
+                className="flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-full bg-[#34343c] px-3 text-[11.5px] font-medium text-[#f0f0f4] transition-colors hover:bg-[#40404a] hover:text-white"
+              >
+                <Upload className="h-3.5 w-3.5 shrink-0 text-[#c4c4ce]" />
+                <span>Subir Diseño</span>
+              </button>
+            )}
+          </div>
         </div>
 
-        {/* Right-Side Compact Vertical Floating Camera Perspectives & Tools Bar */}
+        {/* Right-Side Compact Vertical Floating Camera Perspectives & Canvas Reference Tools Bar */}
         <div
           ref={shortcutsRef}
           data-tour="camera-bar"
@@ -1306,12 +1406,12 @@ export function StudioScene() {
           }`}
         >
           {shortcutsOpen && isStudio && (
-            <div className="absolute right-[66px] bottom-0 z-50 w-72 rounded-xl border border-[#3d3d42] bg-[#252527]/96 p-3 shadow-2xl backdrop-blur-md">
-              <div className="mb-2 flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-[#ececec]">
+            <div className="absolute right-[66px] bottom-0 z-50 w-72 rounded-xl border border-[#3d3d44] bg-[#252529]/96 p-3.5 shadow-2xl backdrop-blur-md">
+              <div className="mb-2.5 flex items-center justify-between">
+                <span className="text-[12px] font-semibold text-[#ececef]">
                   Atajos y Ayuda
                 </span>
-                <span className="text-[9px] font-medium uppercase tracking-wider text-[#7a7a7a]">
+                <span className="text-[9.5px] font-medium uppercase tracking-wider text-[#7a7a86]">
                   Viewport 3D
                 </span>
               </div>
@@ -1319,24 +1419,24 @@ export function StudioScene() {
                 {SHORTCUT_ITEMS.map((item) => (
                   <div
                     key={item.keys}
-                    className="flex items-center justify-between gap-2 text-[10px]"
+                    className="flex items-center justify-between gap-2 text-[10.5px]"
                   >
-                    <span className="text-[#b8b8b8]">{item.desc}</span>
-                    <kbd className="shrink-0 rounded border border-[#44444a] bg-[#1a1a1d] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#ececec]">
+                    <span className="text-[#b8b8c2]">{item.desc}</span>
+                    <kbd className="shrink-0 rounded border border-[#44444c] bg-[#1a1a1e] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#ececef]">
                       {item.keys}
                     </kbd>
                   </div>
                 ))}
               </div>
 
-              <div className="mt-2.5 border-t border-[#36363c] pt-2.5">
+              <div className="mt-3 border-t border-[#36363e] pt-2.5">
                 <button
                   type="button"
                   onClick={() => {
                     setShortcutsOpen(false);
                     startOnboarding();
                   }}
-                  className="flex h-7 w-full items-center justify-center gap-1.5 rounded-md border border-[#0d99ff]/40 bg-[#0d99ff]/12 text-[11px] font-medium text-[#6ec4ff] transition-colors hover:bg-[#0d99ff]/22 hover:text-white"
+                  className="flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-[#42424c] bg-[#2e2e36] text-[11.5px] font-medium text-[#e4e4e7] transition-colors hover:bg-[#3a3a44] hover:text-white"
                 >
                   <GraduationCap className="h-3.5 w-3.5" />
                   <span>Volver a ver el tutorial</span>
@@ -1345,49 +1445,74 @@ export function StudioScene() {
             </div>
           )}
 
-          <div className="flex flex-col items-center gap-0.5 rounded-2xl border border-[#383838]/85 bg-[#222224]/84 p-1 backdrop-blur-md shadow-xl">
+          <div className="flex flex-col items-center gap-0.5 rounded-2xl border border-[#383842]/88 bg-[#222226]/88 p-1.5 backdrop-blur-md shadow-xl">
             {CAMERA_BUTTONS.map((btn) => (
               <button
                 key={btn.id}
                 type="button"
                 title={`Vista ${btn.label} (Tecla ${btn.keyHint})`}
                 onClick={() => requestCameraPreset(btn.id)}
-                className="w-full rounded-lg px-1.5 py-1 text-center text-[10px] font-medium text-[#b5b5b5] transition-colors hover:bg-[#35353a] hover:text-white"
+                className="w-full cursor-pointer rounded-lg px-2 py-1 text-center text-[10.5px] font-medium text-[#b5b5be] transition-colors hover:bg-[#35353e] hover:text-white"
               >
                 {btn.label}
               </button>
             ))}
 
-            <div className="my-1 h-px w-6 bg-[#3c3c42]" />
+            <div className="my-1 h-px w-6 bg-[#3c3c44]" />
 
             <button
               type="button"
               onClick={() => requestCameraPreset('iso')}
               title="Centrar / Resetear cámara (Tecla R)"
               aria-label="Resetear cámara"
-              className="flex h-7 w-full items-center justify-center rounded-lg text-[#b5b5b5] transition-colors hover:bg-[#35353a] hover:text-white"
+              className="flex h-7 w-full cursor-pointer items-center justify-center rounded-lg text-[#b5b5be] transition-colors hover:bg-[#35353e] hover:text-white"
             >
               <RotateCcw className="h-3.5 w-3.5" />
             </button>
 
+            <div className="my-1 h-px w-6 bg-[#3c3c44]" />
+
+            {/* Dedicated Neutral Canvas Toggle: Rejilla de referencia */}
             <button
               type="button"
-              onClick={toggleGridAndCallouts}
+              onClick={() => setShowFloorGrid(!showFloorGrid)}
               title={
-                gridOrCalloutsActive
-                  ? 'Ocultar rejilla y cotas (mm)'
-                  : 'Mostrar rejilla y cotas (mm)'
+                showFloorGrid
+                  ? 'Ocultar rejilla de referencia'
+                  : 'Mostrar rejilla de referencia'
               }
-              aria-pressed={gridOrCalloutsActive}
-              aria-label="Rejilla y cotas"
-              className={`flex h-7 w-full items-center justify-center rounded-lg transition-colors ${
-                gridOrCalloutsActive
-                  ? 'bg-[#0d99ff]/20 text-[#58b8ff]'
-                  : 'text-[#b5b5b5] hover:bg-[#35353a] hover:text-white'
+              aria-pressed={showFloorGrid}
+              aria-label="Rejilla de referencia"
+              className={`flex h-7 w-full cursor-pointer items-center justify-center rounded-lg transition-colors ${
+                showFloorGrid
+                  ? 'bg-white/15 text-white ring-1 ring-white/15'
+                  : 'text-[#9a9aa6] hover:bg-[#35353e] hover:text-white'
               }`}
             >
               <Grid3X3 className="h-3.5 w-3.5" />
             </button>
+
+            {/* Dedicated Neutral Canvas Toggle: Cotas en el suelo (mm) */}
+            <button
+              type="button"
+              onClick={() => setShowDimensionGuides(!showDimensionGuides)}
+              title={
+                showDimensionGuides
+                  ? 'Ocultar cotas en el suelo (mm)'
+                  : 'Mostrar cotas en el suelo (mm)'
+              }
+              aria-pressed={showDimensionGuides}
+              aria-label="Cotas en el suelo (mm)"
+              className={`flex h-7 w-full cursor-pointer items-center justify-center rounded-lg transition-colors ${
+                showDimensionGuides
+                  ? 'bg-white/15 text-white ring-1 ring-white/15'
+                  : 'text-[#9a9aa6] hover:bg-[#35353e] hover:text-white'
+              }`}
+            >
+              <Ruler className="h-3.5 w-3.5" />
+            </button>
+
+            <div className="my-1 h-px w-6 bg-[#3c3c44]" />
 
             <button
               type="button"
@@ -1395,10 +1520,10 @@ export function StudioScene() {
               title="Atajos de teclado y tutorial"
               aria-expanded={shortcutsOpen}
               aria-label="Atajos de teclado y tutorial"
-              className={`flex h-7 w-full items-center justify-center rounded-lg transition-colors ${
+              className={`flex h-7 w-full cursor-pointer items-center justify-center rounded-lg transition-colors ${
                 shortcutsOpen
-                  ? 'bg-[#0d99ff] text-white'
-                  : 'text-[#b5b5b5] hover:bg-[#35353a] hover:text-white'
+                  ? 'bg-white/18 text-white ring-1 ring-white/20'
+                  : 'text-[#9a9aa6] hover:bg-[#35353e] hover:text-white'
               }`}
             >
               <HelpCircle className="h-3.5 w-3.5" />

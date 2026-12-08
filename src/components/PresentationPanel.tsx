@@ -399,22 +399,22 @@ export function PresentationPanel() {
 
   return (
     <aside
-      className={`flex h-full shrink-0 flex-col overflow-hidden border-l border-[#383838] bg-[#252528] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        presentationPanelCollapsed ? 'w-[44px]' : 'w-[290px]'
+      className={`flex h-full shrink-0 flex-col overflow-hidden border-l border-[#34343c] bg-[#1f1f24] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        presentationPanelCollapsed ? 'w-[44px]' : 'w-[310px]'
       }`}
     >
       {presentationPanelCollapsed ? (
-        <div className="flex h-full w-[44px] flex-col items-center gap-1.5 py-2">
+        <div className="flex h-full w-[44px] flex-col items-center gap-1.5 py-2.5">
           <button
             type="button"
             onClick={() => setPresentationPanelCollapsed(false)}
-            title="Expandir panel de presentación (\\)"
-            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-[#a1a1a1] transition-colors hover:bg-[#323238] hover:text-white"
+            title="Expandir panel de Render en vivo (\\)"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg text-[#a1a1aa] transition-colors hover:bg-[#2c2c34] hover:text-white"
           >
             <PanelRightOpen className="h-4 w-4" />
           </button>
 
-          <div className="my-0.5 h-px w-5 bg-[#383840]" />
+          <div className="my-0.5 h-px w-5 bg-[#34343c]" />
 
           <button
             type="button"
@@ -423,10 +423,10 @@ export function PresentationPanel() {
               setPresentationPanelCollapsed(false);
             }}
             title="Escenario 360° y Superficies"
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors ${
+            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors ${
               presentationPanelTab === 'scene'
-                ? 'bg-[#0d99ff]/15 text-[#0d99ff]'
-                : 'text-[#9a9aa4] hover:bg-[#323238] hover:text-white'
+                ? 'bg-[#34343e] text-white'
+                : 'text-[#9a9aa4] hover:bg-[#2c2c34] hover:text-white'
             }`}
           >
             <ImageIcon className="h-4 w-4" />
@@ -439,15 +439,15 @@ export function PresentationPanel() {
               setPresentationPanelCollapsed(false);
             }}
             title="Objetos 3D decorativos"
-            className={`relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors ${
+            className={`relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors ${
               presentationPanelTab === 'props'
-                ? 'bg-[#0d99ff]/15 text-[#0d99ff]'
-                : 'text-[#9a9aa4] hover:bg-[#323238] hover:text-white'
+                ? 'bg-[#34343e] text-white'
+                : 'text-[#9a9aa4] hover:bg-[#2c2c34] hover:text-white'
             }`}
           >
             <Shapes className="h-4 w-4" />
             {activePropsCount > 0 && (
-              <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-[#0d99ff]" />
+              <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-[#e4e4e7]" />
             )}
           </button>
 
@@ -458,10 +458,10 @@ export function PresentationPanel() {
               setPresentationPanelCollapsed(false);
             }}
             title="Luz, Bokeh y Lente DSLR"
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors ${
+            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors ${
               presentationPanelTab === 'lighting'
-                ? 'bg-[#0d99ff]/15 text-[#0d99ff]'
-                : 'text-[#9a9aa4] hover:bg-[#323238] hover:text-white'
+                ? 'bg-[#34343e] text-white'
+                : 'text-[#9a9aa4] hover:bg-[#2c2c34] hover:text-white'
             }`}
           >
             <Aperture className="h-4 w-4" />
@@ -474,42 +474,42 @@ export function PresentationPanel() {
               setPresentationPanelCollapsed(false);
             }}
             title="Prompt IA de Fotoproducto"
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors ${
+            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg transition-colors ${
               presentationPanelTab === 'prompt'
-                ? 'bg-[#0d99ff]/15 text-[#0d99ff]'
-                : 'text-[#9a9aa4] hover:bg-[#323238] hover:text-white'
+                ? 'bg-[#34343e] text-white'
+                : 'text-[#9a9aa4] hover:bg-[#2c2c34] hover:text-white'
             }`}
           >
             <FileText className="h-4 w-4" />
           </button>
         </div>
       ) : (
-        <div className="flex h-full w-[290px] flex-col">
-          {/* Header with Collapse + 4 Clean Figma Tabs */}
-          <div className="flex h-10 shrink-0 items-center gap-0.5 border-b border-[#383840] pl-1 pr-1.5">
+        <div className="flex h-full w-[310px] flex-col">
+          {/* Header with Collapse + 4 Clean Breathable Tabs */}
+          <div className="flex h-11 shrink-0 items-center gap-0.5 border-b border-[#34343c] pl-1.5 pr-2">
             <button
               type="button"
               onClick={() => setPresentationPanelCollapsed(true)}
-              title="Minimizar panel (\\)"
-              aria-label="Minimizar panel de presentación"
-              className="flex h-7 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#8a8a94] transition-colors hover:bg-[#323238] hover:text-white"
+              title="Minimizar panel de Render en vivo (\\)"
+              aria-label="Minimizar panel de Render en vivo"
+              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#8e8e98] transition-colors hover:bg-[#2c2c34] hover:text-white"
             >
-              <PanelRightClose className="h-3.5 w-3.5" />
+              <PanelRightClose className="h-4 w-4" />
             </button>
 
             <button
               type="button"
               onClick={() => setPresentationPanelTab('scene')}
               title="Escenario 360° y Superficies"
-              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center text-[10px] font-medium transition-colors ${
+              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center text-[11px] font-medium transition-colors ${
                 presentationPanelTab === 'scene'
                   ? 'text-white'
-                  : 'text-[#8e8e98] hover:text-[#d4d4dc]'
+                  : 'text-[#8e8e98] hover:text-[#dcdce2]'
               }`}
             >
               <span>Escena</span>
               {presentationPanelTab === 'scene' && (
-                <span className="absolute bottom-0 left-1 right-1 h-[2px] rounded-t bg-[#0d99ff]" />
+                <span className="absolute bottom-0 left-1.5 right-1.5 h-[2px] rounded-t bg-[#e4e4e7]" />
               )}
             </button>
 
@@ -517,20 +517,20 @@ export function PresentationPanel() {
               type="button"
               onClick={() => setPresentationPanelTab('props')}
               title="Objetos 3D Decorativos"
-              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
+              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center gap-1 text-[11px] font-medium transition-colors ${
                 presentationPanelTab === 'props'
                   ? 'text-white'
-                  : 'text-[#8e8e98] hover:text-[#d4d4dc]'
+                  : 'text-[#8e8e98] hover:text-[#dcdce2]'
               }`}
             >
               <span>Objetos</span>
               {activePropsCount > 0 && (
-                <span className="rounded-full bg-[#0d99ff]/20 px-1 text-[8.5px] font-semibold text-[#66c0ff] tabular-nums">
+                <span className="rounded-full bg-[#383842] px-1.5 text-[9.5px] font-semibold text-[#e4e4e7] tabular-nums">
                   {activePropsCount}
                 </span>
               )}
               {presentationPanelTab === 'props' && (
-                <span className="absolute bottom-0 left-1 right-1 h-[2px] rounded-t bg-[#0d99ff]" />
+                <span className="absolute bottom-0 left-1.5 right-1.5 h-[2px] rounded-t bg-[#e4e4e7]" />
               )}
             </button>
 
@@ -538,15 +538,15 @@ export function PresentationPanel() {
               type="button"
               onClick={() => setPresentationPanelTab('lighting')}
               title="Luz, Bokeh y Lente DSLR"
-              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center text-[10px] font-medium transition-colors ${
+              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center text-[11px] font-medium transition-colors ${
                 presentationPanelTab === 'lighting'
                   ? 'text-white'
-                  : 'text-[#8e8e98] hover:text-[#d4d4dc]'
+                  : 'text-[#8e8e98] hover:text-[#dcdce2]'
               }`}
             >
               <span>Luz</span>
               {presentationPanelTab === 'lighting' && (
-                <span className="absolute bottom-0 left-1 right-1 h-[2px] rounded-t bg-[#0d99ff]" />
+                <span className="absolute bottom-0 left-1.5 right-1.5 h-[2px] rounded-t bg-[#e4e4e7]" />
               )}
             </button>
 
@@ -554,36 +554,36 @@ export function PresentationPanel() {
               type="button"
               onClick={() => setPresentationPanelTab('prompt')}
               title="Generador Dinámico de Prompt IA"
-              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center gap-0.5 whitespace-nowrap text-[10px] font-medium transition-colors ${
+              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center gap-1 whitespace-nowrap text-[11px] font-medium transition-colors ${
                 presentationPanelTab === 'prompt'
                   ? 'text-white'
-                  : 'text-[#8e8e98] hover:text-[#d4d4dc]'
+                  : 'text-[#8e8e98] hover:text-[#dcdce2]'
               }`}
             >
-              <Sparkles className="h-2.5 w-2.5 shrink-0 text-[#38bdf8]" />
+              <Sparkles className="h-3 w-3 shrink-0 text-[#a1a1aa]" />
               <span>Prompt IA</span>
               {presentationPanelTab === 'prompt' && (
-                <span className="absolute bottom-0 left-1 right-1 h-[2px] rounded-t bg-[#0d99ff]" />
+                <span className="absolute bottom-0 left-1.5 right-1.5 h-[2px] rounded-t bg-[#e4e4e7]" />
               )}
             </button>
           </div>
 
           {/* Scrollable Body */}
-          <div className="panel-scroll flex-1 overflow-y-auto">
+          <div className="panel-scroll min-h-0 flex-1 overflow-y-auto p-3">
             {presentationPanelTab === 'scene' && (
-              <div>
+              <div className="space-y-3.5">
                 {/* 1. Real 360° HDRI Photographic Environments */}
-                <section className="border-b border-[#34343c] p-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <h2 className="text-[11px] font-semibold text-[#ececef]">
+                <section className="rounded-xl border border-[#31313a] bg-[#26262c]/85 p-3.5">
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <h2 className="text-[12px] font-semibold text-[#f1f1f4]">
                       Fondo Fotográfico 360°
                     </h2>
-                    <span className="text-[9.5px] font-medium text-[#7c7c88]">
+                    <span className="text-[10.5px] font-medium text-[#8a8a96]">
                       HDRI Real
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-2">
                     {HDRI_CARDS.map((card) => {
                       const active = presentationHdri === card.id;
                       const Icon = card.icon;
@@ -594,32 +594,32 @@ export function PresentationPanel() {
                           onClick={() => setPresentationHdri(card.id)}
                           className={`group flex cursor-pointer flex-col overflow-hidden rounded-lg border text-left transition-all ${
                             active
-                              ? 'border-[#0d99ff] bg-[#0d99ff]/10 ring-1 ring-[#0d99ff]/35'
-                              : 'border-[#35353d] bg-[#1e1e22] hover:border-[#4b4b55]'
+                              ? 'border-[#71717a] bg-[#303038] ring-1 ring-white/15'
+                              : 'border-[#34343d] bg-[#1e1e23] hover:border-[#4c4c58]'
                           }`}
                         >
                           <div
-                            className="relative flex h-10 w-full items-end justify-between p-1.5"
+                            className="relative flex h-11 w-full items-end justify-between p-1.5"
                             style={{ background: card.swatch }}
                           >
                             <span className="flex h-5 w-5 items-center justify-center rounded-md bg-black/35 text-white/90 backdrop-blur-xs">
                               <Icon className="h-3 w-3" />
                             </span>
                             {active && (
-                              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#0d99ff] text-white shadow">
+                              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-white text-[#18181b] shadow">
                                 <Check className="h-2.5 w-2.5" />
                               </span>
                             )}
                           </div>
-                          <div className="px-2 py-1.5">
+                          <div className="px-2.5 py-2">
                             <div
-                              className={`truncate text-[10.5px] font-semibold ${
+                              className={`truncate text-[11.5px] font-semibold ${
                                 active ? 'text-white' : 'text-[#dcdce2]'
                               }`}
                             >
                               {card.label}
                             </div>
-                            <div className="truncate text-[9.5px] text-[#84848e]">
+                            <div className="truncate text-[10px] text-[#8a8a96]">
                               {card.subtitle}
                             </div>
                           </div>
@@ -630,17 +630,17 @@ export function PresentationPanel() {
                 </section>
 
                 {/* 2. Physical Beveled PBR Surfaces (1024px) */}
-                <section className="p-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <h2 className="text-[11px] font-semibold text-[#ececef]">
+                <section className="rounded-xl border border-[#31313a] bg-[#26262c]/85 p-3.5">
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <h2 className="text-[12px] font-semibold text-[#f1f1f4]">
                       Superficie / Mesa PBR
                     </h2>
-                    <span className="text-[9.5px] text-[#7c7c88]">
+                    <span className="text-[10.5px] text-[#8a8a96]">
                       Canto físico
                     </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-2">
                     {SURFACE_CARDS.map((surf) => {
                       const active = presentationSurface === surf.id;
                       return (
@@ -648,10 +648,10 @@ export function PresentationPanel() {
                           key={surf.id}
                           type="button"
                           onClick={() => setPresentationSurface(surf.id)}
-                          className={`flex cursor-pointer items-center gap-2 rounded-lg border p-1.5 text-left transition-all ${
+                          className={`flex cursor-pointer items-center gap-2 rounded-lg border p-2 text-left transition-all ${
                             active
-                              ? 'border-[#0d99ff] bg-[#0d99ff]/12'
-                              : 'border-[#35353d] bg-[#1e1e22] hover:border-[#4b4b55]'
+                              ? 'border-[#71717a] bg-[#303038]'
+                              : 'border-[#34343d] bg-[#1e1e23] hover:border-[#4c4c58]'
                           }`}
                         >
                           <span
@@ -660,13 +660,13 @@ export function PresentationPanel() {
                           />
                           <div className="min-w-0 flex-1">
                             <div
-                              className={`truncate text-[10.5px] font-semibold ${
+                              className={`truncate text-[11.5px] font-semibold ${
                                 active ? 'text-white' : 'text-[#dcdce2]'
                               }`}
                             >
                               {surf.label}
                             </div>
-                            <div className="truncate text-[9.5px] text-[#84848e]">
+                            <div className="truncate text-[10px] text-[#8a8a96]">
                               {surf.subtitle}
                             </div>
                           </div>
@@ -679,19 +679,19 @@ export function PresentationPanel() {
             )}
 
             {presentationPanelTab === 'props' && (
-              <div>
+              <div className="space-y-3.5">
                 {/* 1. 6 Real-Scale Parametric 3D Props */}
-                <section className="border-b border-[#34343c] p-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <h2 className="text-[11px] font-semibold text-[#ececef]">
+                <section className="rounded-xl border border-[#31313a] bg-[#26262c]/85 p-3.5">
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <h2 className="text-[12px] font-semibold text-[#f1f1f4]">
                       Objetos Decorativos 3D
                     </h2>
-                    <span className="text-[9.5px] text-[#7c7c88]">
+                    <span className="text-[10.5px] text-[#8a8a96]">
                       Escala real
                     </span>
                   </div>
 
-                  <div className="flex flex-col gap-1.5">
+                  <div className="flex flex-col gap-2">
                     {PROP_ITEMS.map((prop) => {
                       const active = presentationProps[prop.id];
                       const Icon = prop.icon;
@@ -702,17 +702,17 @@ export function PresentationPanel() {
                           role="switch"
                           aria-checked={active}
                           onClick={() => togglePresentationProp(prop.id)}
-                          className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                          className={`flex w-full cursor-pointer items-center justify-between gap-2.5 rounded-lg border px-2.5 py-2.5 text-left transition-colors ${
                             active
-                              ? 'border-[#0d99ff]/75 bg-[#0d99ff]/12'
-                              : 'border-[#35353d] bg-[#1e1e22] hover:border-[#4b4b55]'
+                              ? 'border-[#71717a] bg-[#303038]'
+                              : 'border-[#34343d] bg-[#1e1e23] hover:border-[#4c4c58]'
                           }`}
                         >
-                          <div className="flex min-w-0 items-center gap-2">
+                          <div className="flex min-w-0 items-center gap-2.5">
                             <span
                               className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${
                                 active
-                                  ? 'border-[#0d99ff]/40 bg-[#0d99ff]/18 text-[#5cb8ff]'
+                                  ? 'border-[#52525b] bg-[#3a3a44] text-white'
                                   : 'border-[#34343d] bg-[#26262c] text-[#90909a]'
                               }`}
                             >
@@ -720,26 +720,28 @@ export function PresentationPanel() {
                             </span>
                             <div className="min-w-0">
                               <div
-                                className={`truncate text-[11px] font-medium ${
+                                className={`truncate text-[12px] font-medium ${
                                   active ? 'text-white' : 'text-[#dcdce2]'
                                 }`}
                               >
                                 {prop.label}
                               </div>
-                              <div className="truncate text-[9.5px] text-[#80808a]">
+                              <div className="truncate text-[10px] text-[#8a8a96]">
                                 {prop.desc}
                               </div>
                             </div>
                           </div>
 
                           <span
-                            className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                              active ? 'bg-[#0d99ff]' : 'bg-[#3d3d44]'
+                            className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-colors ${
+                              active ? 'bg-[#e4e4e7]' : 'bg-[#3d3d44]'
                             }`}
                           >
                             <span
-                              className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
-                                active ? 'translate-x-3.5' : 'translate-x-0.5'
+                              className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
+                                active
+                                  ? 'translate-x-4 bg-[#18181b]'
+                                  : 'translate-x-0.5 bg-[#d4d4d8]'
                               }`}
                             />
                           </span>
@@ -750,14 +752,14 @@ export function PresentationPanel() {
                 </section>
 
                 {/* 2. Composition Layout & Parametric Spacing */}
-                <section className="space-y-3.5 p-3">
+                <section className="space-y-3.5 rounded-xl border border-[#31313a] bg-[#26262c]/85 p-3.5">
                   <div>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <h2 className="text-[11px] font-semibold text-[#ececef]">
+                    <div className="mb-2 flex items-center justify-between">
+                      <h2 className="text-[12px] font-semibold text-[#f1f1f4]">
                         Disposición
                       </h2>
                     </div>
-                    <div className="grid grid-cols-3 gap-1 rounded-md border border-[#36363e] bg-[#1a1a1e] p-0.5">
+                    <div className="grid grid-cols-3 gap-1 rounded-lg border border-[#34343d] bg-[#1a1a1f] p-1">
                       {LAYOUT_OPTIONS.map((opt) => {
                         const selected = presentationPropsLayout === opt.id;
                         return (
@@ -765,9 +767,9 @@ export function PresentationPanel() {
                             key={opt.id}
                             type="button"
                             onClick={() => setPresentationPropsLayout(opt.id)}
-                            className={`h-6 cursor-pointer rounded-[4px] text-[10.5px] font-medium transition-colors ${
+                            className={`h-7 cursor-pointer rounded-md text-[11px] font-medium transition-colors ${
                               selected
-                                ? 'bg-[#35353e] text-white shadow-xs'
+                                ? 'bg-[#363640] text-white shadow-xs'
                                 : 'text-[#8e8e98] hover:text-[#dcdce2]'
                             }`}
                           >
@@ -779,7 +781,7 @@ export function PresentationPanel() {
                   </div>
 
                   <div>
-                    <div className="mb-1.5 flex items-center justify-between text-[10.5px]">
+                    <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
                       <span className="text-[#a1a1aa]">Separación</span>
                       <span className="font-semibold text-[#ececef] tabular-nums">
                         {Math.round(presentationPropsSpacing * 100)}%
@@ -796,7 +798,7 @@ export function PresentationPanel() {
                       }
                       className="figma-slider w-full"
                     />
-                    <p className="mt-1.5 text-[9.5px] leading-snug text-[#767680]">
+                    <p className="mt-2 text-[10.5px] leading-relaxed text-[#8a8a96]">
                       Cada objeto se posiciona automáticamente fuera de las dimensiones reales de tu packaging para evitar colisiones.
                     </p>
                   </div>
@@ -805,16 +807,16 @@ export function PresentationPanel() {
             )}
 
             {presentationPanelTab === 'lighting' && (
-              <div>
+              <div className="space-y-3.5">
                 {/* 1. Time of Day / Lighting Preset */}
-                <section className="border-b border-[#34343c] p-3">
-                  <div className="mb-2 flex items-center justify-between">
-                    <h2 className="text-[11px] font-semibold text-[#ececef]">
+                <section className="rounded-xl border border-[#31313a] bg-[#26262c]/85 p-3.5">
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <h2 className="text-[12px] font-semibold text-[#f1f1f4]">
                       Hora del día / Iluminación
                     </h2>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-1.5">
+                  <div className="grid grid-cols-2 gap-2">
                     {LIGHTING_CARDS.map((l) => {
                       const active = presentationLighting === l.id;
                       const Icon = l.icon;
@@ -823,14 +825,14 @@ export function PresentationPanel() {
                           key={l.id}
                           type="button"
                           onClick={() => setPresentationLighting(l.id)}
-                          className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2 py-2 text-left transition-colors ${
+                          className={`flex cursor-pointer items-center gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors ${
                             active
-                              ? 'border-[#0d99ff]/85 bg-[#0d99ff]/12'
-                              : 'border-[#35353d] bg-[#1e1e22] hover:border-[#4b4b55]'
+                              ? 'border-[#71717a] bg-[#303038]'
+                              : 'border-[#34343d] bg-[#1e1e23] hover:border-[#4c4c58]'
                           }`}
                         >
                           <span
-                            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md border border-white/10"
+                            className="flex h-6.5 w-6.5 shrink-0 items-center justify-center rounded-md border border-white/10"
                             style={{ backgroundColor: `${l.dotColor}22` }}
                           >
                             <Icon
@@ -840,13 +842,13 @@ export function PresentationPanel() {
                           </span>
                           <div className="min-w-0 flex-1">
                             <div
-                              className={`truncate text-[10.5px] font-semibold ${
+                              className={`truncate text-[11.5px] font-semibold ${
                                 active ? 'text-white' : 'text-[#dcdce2]'
                               }`}
                             >
                               {l.label}
                             </div>
-                            <div className="truncate text-[9.5px] text-[#80808a]">
+                            <div className="truncate text-[10px] text-[#8a8a96]">
                               {l.hint}
                             </div>
                           </div>
@@ -857,9 +859,9 @@ export function PresentationPanel() {
                 </section>
 
                 {/* 2. 360° Environment & Sun Sliders */}
-                <section className="space-y-3 border-b border-[#34343c] p-3">
+                <section className="space-y-3.5 rounded-xl border border-[#31313a] bg-[#26262c]/85 p-3.5">
                   <div>
-                    <div className="mb-1 flex items-center justify-between text-[10.5px]">
+                    <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
                       <span className="text-[#a1a1aa]">Ángulo del sol</span>
                       <span className="font-semibold text-[#ececef] tabular-nums">
                         {Math.round(presentationSunAngle)}°
@@ -879,7 +881,7 @@ export function PresentationPanel() {
                   </div>
 
                   <div>
-                    <div className="mb-1 flex items-center justify-between text-[10.5px]">
+                    <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
                       <span className="text-[#a1a1aa]">Rotar entorno 360°</span>
                       <span className="font-semibold text-[#ececef] tabular-nums">
                         {Math.round(presentationEnvRotation)}°
@@ -899,7 +901,7 @@ export function PresentationPanel() {
                   </div>
 
                   <div>
-                    <div className="mb-1 flex items-center justify-between text-[10.5px]">
+                    <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
                       <span className="text-[#a1a1aa]">Desenfoque Bokeh</span>
                       <span className="font-semibold text-[#ececef] tabular-nums">
                         {Math.round(presentationBokeh * 100)}%
@@ -919,7 +921,7 @@ export function PresentationPanel() {
                   </div>
 
                   <div>
-                    <div className="mb-1 flex items-center justify-between text-[10.5px]">
+                    <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
                       <span className="text-[#a1a1aa]">Intensidad del fondo</span>
                       <span className="font-semibold text-[#ececef] tabular-nums">
                         {Math.round(presentationBgIntensity * 100)}%
@@ -939,7 +941,7 @@ export function PresentationPanel() {
                   </div>
 
                   <div>
-                    <div className="mb-1 flex items-center justify-between text-[10.5px]">
+                    <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
                       <span className="text-[#a1a1aa]">Intensidad de luz</span>
                       <span className="font-semibold text-[#ececef] tabular-nums">
                         {Math.round(presentationLightIntensity * 100)}%
@@ -962,9 +964,9 @@ export function PresentationPanel() {
                 </section>
 
                 {/* 3. DSLR Camera Lens, Exposure & Gobo Shadows */}
-                <section className="space-y-3 p-3">
+                <section className="space-y-3.5 rounded-xl border border-[#31313a] bg-[#26262c]/85 p-3.5">
                   <div>
-                    <div className="mb-1 flex items-center justify-between text-[10.5px]">
+                    <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
                       <span className="text-[#a1a1aa]">Lente DSLR</span>
                       <span className="font-semibold text-[#ececef] tabular-nums">
                         {Math.round(presentationFocalLength)} mm
@@ -981,7 +983,7 @@ export function PresentationPanel() {
                       }
                       className="figma-slider w-full"
                     />
-                    <div className="mt-1 flex justify-between text-[9px] text-[#757580]">
+                    <div className="mt-1 flex justify-between text-[10px] text-[#848490]">
                       <span>28 mm</span>
                       <span>50 mm</span>
                       <span>85 mm</span>
@@ -989,7 +991,7 @@ export function PresentationPanel() {
                   </div>
 
                   <div>
-                    <div className="mb-1 flex items-center justify-between text-[10.5px]">
+                    <div className="mb-1.5 flex items-center justify-between text-[11.5px]">
                       <span className="text-[#a1a1aa]">Exposición</span>
                       <span className="font-semibold text-[#ececef] tabular-nums">
                         {presentationExposure.toFixed(2)} EV
@@ -1015,32 +1017,32 @@ export function PresentationPanel() {
                     onClick={() =>
                       setPresentationEnvShadows(!presentationEnvShadows)
                     }
-                    className={`flex w-full cursor-pointer items-center justify-between rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                    className={`flex w-full cursor-pointer items-center justify-between rounded-lg border px-3 py-2.5 text-left transition-colors ${
                       presentationEnvShadows
-                        ? 'border-[#0d99ff]/60 bg-[#0d99ff]/10'
-                        : 'border-[#35353d] bg-[#1e1e22] hover:border-[#4b4b55]'
+                        ? 'border-[#71717a] bg-[#303038]'
+                        : 'border-[#34343d] bg-[#1e1e23] hover:border-[#4c4c58]'
                     }`}
                   >
-                    <span className="flex items-center gap-2 text-[11px] font-medium text-[#e0e0e6]">
+                    <span className="flex items-center gap-2 text-[11.5px] font-medium text-[#e4e4e7]">
                       <Trees
                         className={`h-3.5 w-3.5 ${
                           presentationEnvShadows
-                            ? 'text-[#0d99ff]'
+                            ? 'text-white'
                             : 'text-[#84848e]'
                         }`}
                       />
                       <span>Sombras de hojas / ventana</span>
                     </span>
                     <span
-                      className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                        presentationEnvShadows ? 'bg-[#0d99ff]' : 'bg-[#3d3d44]'
+                      className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-colors ${
+                        presentationEnvShadows ? 'bg-[#e4e4e7]' : 'bg-[#3d3d44]'
                       }`}
                     >
                       <span
-                        className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                        className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
                           presentationEnvShadows
-                            ? 'translate-x-3.5'
-                            : 'translate-x-0.5'
+                            ? 'translate-x-4 bg-[#18181b]'
+                            : 'translate-x-0.5 bg-[#d4d4d8]'
                         }`}
                       />
                     </span>
@@ -1050,112 +1052,117 @@ export function PresentationPanel() {
             )}
 
             {presentationPanelTab === 'prompt' && (
-              <div className="space-y-3 p-3">
-                {/* Language Selector */}
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between">
-                    <span className="text-[10.5px] font-semibold text-[#ececef]">
-                      Idioma del prompt
-                    </span>
-                    <span className="text-[9.5px] text-[#7c7c88]">
-                      En vivo
-                    </span>
+              <div className="space-y-3.5">
+                {/* Settings Card */}
+                <section className="space-y-3.5 rounded-xl border border-[#31313a] bg-[#26262c]/85 p-3.5">
+                  {/* Language Selector */}
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <span className="text-[12px] font-semibold text-[#f1f1f4]">
+                        Idioma del prompt
+                      </span>
+                      <span className="text-[10px] text-[#8a8a96]">
+                        En vivo
+                      </span>
+                    </div>
+                    <div className="grid grid-cols-2 gap-1 rounded-lg border border-[#34343d] bg-[#1a1a1f] p-1">
+                      <button
+                        type="button"
+                        onClick={() => setPromptLanguage('en')}
+                        className={`h-7 cursor-pointer rounded-md text-[11px] font-medium transition-colors ${
+                          promptLanguage === 'en'
+                            ? 'bg-[#363640] text-white shadow-xs'
+                            : 'text-[#8e8e98] hover:text-[#dcdce2]'
+                        }`}
+                      >
+                        English (Óptimo)
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setPromptLanguage('es')}
+                        className={`h-7 cursor-pointer rounded-md text-[11px] font-medium transition-colors ${
+                          promptLanguage === 'es'
+                            ? 'bg-[#363640] text-white shadow-xs'
+                            : 'text-[#8e8e98] hover:text-[#dcdce2]'
+                        }`}
+                      >
+                        Español
+                      </button>
+                    </div>
                   </div>
-                  <div className="grid grid-cols-2 gap-1 rounded-md border border-[#36363e] bg-[#1a1a1e] p-0.5">
-                    <button
-                      type="button"
-                      onClick={() => setPromptLanguage('en')}
-                      className={`h-6 cursor-pointer rounded-[4px] text-[10px] font-medium transition-colors ${
-                        promptLanguage === 'en'
-                          ? 'bg-[#35353e] text-white shadow-xs'
-                          : 'text-[#8e8e98] hover:text-[#dcdce2]'
-                      }`}
-                    >
-                      English (Recomendado)
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setPromptLanguage('es')}
-                      className={`h-6 cursor-pointer rounded-[4px] text-[10px] font-medium transition-colors ${
-                        promptLanguage === 'es'
-                          ? 'bg-[#35353e] text-white shadow-xs'
-                          : 'text-[#8e8e98] hover:text-[#dcdce2]'
-                      }`}
-                    >
-                      Español
-                    </button>
-                  </div>
-                </div>
 
-                {/* Photographic Style Selector */}
-                <div>
-                  <span className="mb-1.5 block text-[10.5px] font-semibold text-[#ececef]">
-                    Dirección fotográfica
-                  </span>
-                  <div className="grid grid-cols-3 gap-1 rounded-md border border-[#36363e] bg-[#1a1a1e] p-0.5">
-                    {PROMPT_STYLES.map((st) => {
-                      const active = promptStyle === st.id;
-                      return (
-                        <button
-                          key={st.id}
-                          type="button"
-                          onClick={() => setPromptStyle(st.id)}
-                          className={`h-6 cursor-pointer rounded-[4px] text-[10px] font-medium transition-colors ${
-                            active
-                              ? 'bg-[#35353e] text-white shadow-xs'
-                              : 'text-[#8e8e98] hover:text-[#dcdce2]'
-                          }`}
-                        >
-                          {st.label}
-                        </button>
-                      );
-                    })}
+                  {/* Photographic Style Selector */}
+                  <div>
+                    <span className="mb-1.5 block text-[12px] font-semibold text-[#f1f1f4]">
+                      Dirección fotográfica
+                    </span>
+                    <div className="grid grid-cols-3 gap-1 rounded-lg border border-[#34343d] bg-[#1a1a1f] p-1">
+                      {PROMPT_STYLES.map((st) => {
+                        const active = promptStyle === st.id;
+                        return (
+                          <button
+                            key={st.id}
+                            type="button"
+                            onClick={() => setPromptStyle(st.id)}
+                            className={`h-7 cursor-pointer rounded-md text-[11px] font-medium transition-colors ${
+                              active
+                                ? 'bg-[#363640] text-white shadow-xs'
+                                : 'text-[#8e8e98] hover:text-[#dcdce2]'
+                            }`}
+                          >
+                            {st.label}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
-                </div>
 
-                {/* Strict Anti-Artifact & Edge Fidelity Toggle */}
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={promptStrictFidelity}
-                  onClick={() =>
-                    setPromptStrictFidelity(!promptStrictFidelity)
-                  }
-                  className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors ${
-                    promptStrictFidelity
-                      ? 'border-[#0d99ff]/60 bg-[#0d99ff]/10'
-                      : 'border-[#35353d] bg-[#1e1e22] hover:border-[#4b4b55]'
-                  }`}
-                >
-                  <span className="flex min-w-0 items-center gap-1.5 text-[10.5px] font-medium leading-tight text-[#e0e0e6]">
-                    <ShieldCheck
-                      className={`h-3.5 w-3.5 shrink-0 ${
-                        promptStrictFidelity
-                          ? 'text-[#0d99ff]'
-                          : 'text-[#84848e]'
-                      }`}
-                    />
-                    <span>Reglas estrictas anti-artefactos y bordes</span>
-                  </span>
-                  <span
-                    className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-                      promptStrictFidelity ? 'bg-[#0d99ff]' : 'bg-[#3d3d44]'
+                  {/* Strict Anti-Artifact & Edge Fidelity Toggle */}
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={promptStrictFidelity}
+                    onClick={() =>
+                      setPromptStrictFidelity(!promptStrictFidelity)
+                    }
+                    className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2.5 text-left transition-colors ${
+                      promptStrictFidelity
+                        ? 'border-[#71717a] bg-[#303038]'
+                        : 'border-[#34343d] bg-[#1e1e23] hover:border-[#4c4c58]'
                     }`}
                   >
+                    <span className="flex min-w-0 items-center gap-2 text-[11px] font-medium leading-tight text-[#e4e4e7]">
+                      <ShieldCheck
+                        className={`h-3.5 w-3.5 shrink-0 ${
+                          promptStrictFidelity
+                            ? 'text-white'
+                            : 'text-[#84848e]'
+                        }`}
+                      />
+                      <span>Reglas estrictas anti-artefactos y bordes</span>
+                    </span>
                     <span
-                      className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
-                        promptStrictFidelity ? 'translate-x-3.5' : 'translate-x-0.5'
+                      className={`relative inline-flex h-4.5 w-8 shrink-0 items-center rounded-full transition-colors ${
+                        promptStrictFidelity ? 'bg-[#e4e4e7]' : 'bg-[#3d3d44]'
                       }`}
-                    />
-                  </span>
-                </button>
+                    >
+                      <span
+                        className={`inline-block h-3.5 w-3.5 transform rounded-full transition-transform ${
+                          promptStrictFidelity
+                            ? 'translate-x-4 bg-[#18181b]'
+                            : 'translate-x-0.5 bg-[#d4d4d8]'
+                        }`}
+                      />
+                    </span>
+                  </button>
+                </section>
 
-                {/* Live Editable Prompt Preview */}
-                <div>
-                  <div className="mb-1.5 flex items-center justify-between">
+                {/* Live Editable Prompt Preview Card */}
+                <section className="space-y-3 rounded-xl border border-[#31313a] bg-[#26262c]/85 p-3.5">
+                  <div className="flex items-center justify-between">
                     <label
                       htmlFor="live-photo-prompt-textarea"
-                      className="text-[10.5px] font-semibold text-[#ececef]"
+                      className="text-[12px] font-semibold text-[#f1f1f4]"
                     >
                       Prompt fotográfico generado
                     </label>
@@ -1166,9 +1173,9 @@ export function PresentationPanel() {
                         setIsPromptManuallyEdited(false);
                       }}
                       title="Regenerar desde la escena 3D actual"
-                      className={`flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
+                      className={`flex cursor-pointer items-center gap-1 rounded-md px-2 py-1 text-[10.5px] font-medium transition-colors ${
                         isPromptManuallyEdited
-                          ? 'bg-[#0d99ff]/15 text-[#66c0ff] hover:bg-[#0d99ff]/25'
+                          ? 'bg-[#363640] text-white hover:bg-[#444450]'
                           : 'text-[#8e8e98] hover:bg-[#32323a] hover:text-white'
                       }`}
                     >
@@ -1179,49 +1186,49 @@ export function PresentationPanel() {
 
                   <textarea
                     id="live-photo-prompt-textarea"
-                    rows={12}
+                    rows={11}
                     value={promptDraft}
                     onChange={(e) => {
                       setPromptDraft(e.target.value);
                       setIsPromptManuallyEdited(true);
                     }}
                     spellCheck={false}
-                    className="panel-scroll w-full resize-none rounded-lg border border-[#383842] bg-[#17171b] p-2.5 font-mono text-[10px] leading-relaxed text-[#dcdce4] outline-none focus:border-[#0d99ff]"
+                    className="panel-scroll w-full resize-none rounded-lg border border-[#383842] bg-[#18181d] p-2.5 font-mono text-[10.5px] leading-relaxed text-[#dcdce4] outline-none focus:border-[#71717a]"
                   />
-                </div>
 
-                {/* Primary Copy Pro Prompt Button */}
-                <button
-                  type="button"
-                  onClick={handleCopyPrompt}
-                  className={`flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg text-[11.5px] font-semibold shadow-sm transition-colors ${
-                    copiedFeedback
-                      ? 'bg-emerald-600 text-white'
-                      : 'bg-[#0d99ff] text-white hover:bg-[#0088ee]'
-                  }`}
-                >
-                  {copiedFeedback ? (
-                    <>
-                      <Check className="h-4 w-4" />
-                      <span>¡Prompt copiado!</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3.5 w-3.5" />
-                      <span>Copiar Prompt Pro</span>
-                    </>
-                  )}
-                </button>
+                  {/* Primary Copy Pro Prompt Button */}
+                  <button
+                    type="button"
+                    onClick={handleCopyPrompt}
+                    className={`flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg text-[12px] font-semibold shadow-sm transition-colors ${
+                      copiedFeedback
+                        ? 'bg-emerald-600 text-white'
+                        : 'bg-[#0d99ff] text-white hover:bg-[#0088ee]'
+                    }`}
+                  >
+                    {copiedFeedback ? (
+                      <>
+                        <Check className="h-4 w-4" />
+                        <span>¡Prompt copiado!</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="h-3.5 w-3.5" />
+                        <span>Copiar Prompt Pro</span>
+                      </>
+                    )}
+                  </button>
 
-                <p className="text-[9.5px] leading-relaxed text-[#7c7c88]">
-                  Adjunta tu PNG exportado junto con este prompt en Gemini, Adobe Firefly, ChatGPT, Flux o Magnific para lograr fotorrealismo exacto.
-                </p>
+                  <p className="text-[10.5px] leading-relaxed text-[#8a8a96]">
+                    Adjunta tu PNG exportado junto con este prompt en Gemini, Adobe Firefly, ChatGPT, Flux o Magnific para lograr fotorrealismo exacto.
+                  </p>
+                </section>
               </div>
             )}
           </div>
 
           {/* Footer Hint */}
-          <div className="flex h-8 shrink-0 items-center justify-between border-t border-[#383840] px-3 text-[10px] text-[#7a7a84]">
+          <div className="flex h-9 shrink-0 items-center justify-between border-t border-[#34343c] px-3.5 text-[10.5px] text-[#848490]">
             <span>Arrastra: encuadrar foto</span>
             <span>Scroll: zoom</span>
           </div>

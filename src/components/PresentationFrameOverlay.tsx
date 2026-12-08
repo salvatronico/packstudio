@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { usePackagingStore } from '../store/usePackagingStore';
 import { computeAspectCropRect } from '../utils/studioCaptureBridge';
 
-const PRESENTATION_PANEL_W = 290;
+const PRESENTATION_PANEL_W = 310;
 const PRESENTATION_COLLAPSED_W = 44;
 
 /**

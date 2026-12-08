@@ -771,7 +771,7 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
     set((state) => ({
       formatId: preset.formatId,
       dimensions: clampDimensionsForFormat(preset.formatId, preset.dimensions),
-      material: preset.material,
+      material: 'white-cardboard',
       finish: preset.finish,
       activePresetId: preset.id,
       cameraRequest: {

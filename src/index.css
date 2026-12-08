@@ -82,7 +82,7 @@ input[type="range"].figma-slider:focus-visible::-webkit-slider-thumb {
   outline-offset: 1px;
 }
 
-/* Enhanced translucent floating fold slider (transparent track, crisp Figma thumb) */
+/* Minimalist neutral grey floating fold slider (zero blue, delicate architectural thumb) */
 input[type="range"].figma-fold-range {
   -webkit-appearance: none;
   appearance: none;
@@ -91,7 +91,7 @@ input[type="range"].figma-fold-range {
 }
 
 input[type="range"].figma-fold-range::-webkit-slider-runnable-track {
-  height: 16px;
+  height: 18px;
   background: transparent;
 }
 
@@ -101,25 +101,26 @@ input[type="range"].figma-fold-range::-webkit-slider-thumb {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
-  background: #ffffff;
-  border: 2px solid #0d99ff;
-  margin-top: 1px;
-  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
-  transition: transform 120ms ease, box-shadow 120ms ease;
+  background: #f4f4f5;
+  border: 1.5px solid #52525b;
+  margin-top: 2px;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
 }
 
 input[type="range"].figma-fold-range:hover::-webkit-slider-thumb {
-  transform: scale(1.12);
-  box-shadow: 0 0 0 3px rgba(13, 153, 255, 0.25), 0 2px 6px rgba(0, 0, 0, 0.55);
+  transform: scale(1.1);
+  background: #ffffff;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.14), 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 
 input[type="range"].figma-fold-range:focus-visible::-webkit-slider-thumb {
-  outline: 2px solid #0d99ff;
+  outline: 2px solid #a1a1aa;
   outline-offset: 2px;
 }
 
 input[type="range"].figma-fold-range::-moz-range-track {
-  height: 16px;
+  height: 18px;
   background: transparent;
 }
 
@@ -127,15 +128,20 @@ input[type="range"].figma-fold-range::-moz-range-thumb {
   width: 14px;
   height: 14px;
   border-radius: 9999px;
-  background: #ffffff;
-  border: 2px solid #0d99ff;
-  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.55);
-  transition: transform 120ms ease, box-shadow 120ms ease;
+  background: #f4f4f5;
+  border: 1.5px solid #52525b;
+  box-shadow: 0 1px 5px rgba(0, 0, 0, 0.45);
+  transition: transform 120ms ease, box-shadow 120ms ease, background-color 120ms ease;
 }
 
-/* Ultra-subtle dark scrollbars inside side panels */
+/* Sleek macOS / Figma-style thin vertical scrollbars inside side panels */
+.panel-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: #3f3f46 transparent;
+}
+
 .panel-scroll::-webkit-scrollbar {
-  width: 5px;
+  width: 6px;
 }
 
 .panel-scroll::-webkit-scrollbar-track {
@@ -143,10 +149,14 @@ input[type="range"].figma-fold-range::-moz-range-thumb {
 }
 
 .panel-scroll::-webkit-scrollbar-thumb {
-  background: #383838;
+  background: rgba(161, 161, 170, 0.24);
   border-radius: 9999px;
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
 }
 
 .panel-scroll::-webkit-scrollbar-thumb:hover {
-  background: #4a4a4a;
+  background: rgba(161, 161, 170, 0.42);
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
 }

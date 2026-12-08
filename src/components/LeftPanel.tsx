@@ -3,7 +3,6 @@ import {
   Bookmark,
   Check,
   Cloud,
-  Grid3X3,
   Layers,
   PanelLeftClose,
   PanelLeftOpen,
@@ -16,7 +15,6 @@ import {
   X,
 } from 'lucide-react';
 import {
-  MATERIAL_CONFIGS,
   PACKAGING_PRESETS,
   usePackagingStore,
   type PackagingFormatId,
@@ -52,10 +50,10 @@ function FormatSilhouetteIcon({
   active: boolean;
   size?: 'sm' | 'md';
 }) {
-  const stroke = active ? '#0d99ff' : '#949494';
+  const stroke = active ? '#f4f4f5' : '#8e8e9a';
   const fillTop = active
-    ? 'rgba(13, 153, 255, 0.18)'
-    : 'rgba(255, 255, 255, 0.05)';
+    ? 'rgba(255, 255, 255, 0.14)'
+    : 'rgba(255, 255, 255, 0.04)';
   const cls = size === 'sm' ? 'h-6 w-6 shrink-0' : 'h-8 w-8 shrink-0';
 
   if (formatId === 'mailer-box') {
@@ -194,42 +192,6 @@ function FormatSilhouetteIcon({
   );
 }
 
-function ToggleSwitch({
-  checked,
-  onChange,
-  label,
-  icon,
-}: {
-  checked: boolean;
-  onChange: (next: boolean) => void;
-  label: string;
-  icon: React.ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className="flex w-full items-center justify-between rounded-md px-2 py-1.5 text-left transition-colors hover:bg-[#2d2d2d]"
-    >
-      <span className="flex items-center gap-2 text-[11px] font-medium text-[#d4d4d4]">
-        <span className="text-[#8a8a8a]">{icon}</span>
-        {label}
-      </span>
-      <span
-        className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
-          checked ? 'bg-[#0d99ff]' : 'bg-[#3d3d3d]'
-        }`}
-      >
-        <span
-          className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
-            checked ? 'translate-x-3.5' : 'translate-x-0.5'
-          }`}
-        />
-      </span>
-    </button>
-  );
-}
-
 export function LeftPanel() {
   const leftTab = usePackagingStore((s) => s.leftTab);
   const leftPanelCollapsed = usePackagingStore((s) => s.leftPanelCollapsed);
@@ -237,8 +199,6 @@ export function LeftPanel() {
   const dimensions = usePackagingStore((s) => s.dimensions);
   const activePresetId = usePackagingStore((s) => s.activePresetId);
   const customPresets = usePackagingStore((s) => s.customPresets);
-  const showFloorGrid = usePackagingStore((s) => s.showFloorGrid);
-  const showDimensionGuides = usePackagingStore((s) => s.showDimensionGuides);
 
   const setLeftTab = usePackagingStore((s) => s.setLeftTab);
   const setLeftPanelCollapsed = usePackagingStore(
@@ -250,19 +210,12 @@ export function LeftPanel() {
   const saveCustomPreset = usePackagingStore((s) => s.saveCustomPreset);
   const applyCustomPreset = usePackagingStore((s) => s.applyCustomPreset);
   const deleteCustomPreset = usePackagingStore((s) => s.deleteCustomPreset);
-  const setShowFloorGrid = usePackagingStore((s) => s.setShowFloorGrid);
-  const setShowDimensionGuides = usePackagingStore(
-    (s) => s.setShowDimensionGuides
-  );
   const resetFormatDefaults = usePackagingStore((s) => s.resetFormatDefaults);
   const authUser = useAuthStore((s) => s.user);
   const openAuthModal = useAuthStore((s) => s.openAuthModal);
 
-  // Presets tab filter & search state
   const [activeFilter, setActiveFilter] = useState<FilterPill>('Todos');
   const [searchQuery, setSearchQuery] = useState('');
-
-  // Crear propio save state
   const [newPresetName, setNewPresetName] = useState('');
   const [savedToast, setSavedToast] = useState<string | null>(null);
 
@@ -290,8 +243,7 @@ export function LeftPanel() {
       if (activeFilter !== 'Todos' && p.category !== activeFilter) return false;
       if (!normalizedQuery) return true;
       const fmt = getPackagingFormat(p.formatId);
-      const mat = MATERIAL_CONFIGS[p.material].label;
-      const hay = `${p.name} ${p.category} ${fmt.name} ${fmt.shortName} ${mat} ${p.dimensions.width}x${p.dimensions.height}x${p.dimensions.depth}`.toLowerCase();
+      const hay = `${p.name} ${p.category} ${fmt.name} ${fmt.shortName} ${p.dimensions.width}x${p.dimensions.height}x${p.dimensions.depth}`.toLowerCase();
       return hay.includes(normalizedQuery);
     });
   }, [activeFilter, normalizedQuery]);
@@ -308,23 +260,23 @@ export function LeftPanel() {
   return (
     <aside
       data-tour="left-panel"
-      className={`flex h-full shrink-0 flex-col overflow-hidden border-r border-[#383838] bg-[#252525] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-        leftPanelCollapsed ? 'w-[44px]' : 'w-[240px]'
+      className={`flex h-full shrink-0 flex-col overflow-hidden border-r border-[#34343c] bg-[#202024] transition-[width] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
+        leftPanelCollapsed ? 'w-[44px]' : 'w-[280px]'
       }`}
     >
       {leftPanelCollapsed ? (
         /* Collapsed Minimalist Figma Icon Rail */
-        <div className="flex h-full w-[44px] flex-col items-center py-2 gap-1.5">
+        <div className="flex h-full w-[44px] flex-col items-center py-2.5 gap-1.5">
           <button
             type="button"
             onClick={() => setLeftPanelCollapsed(false)}
             title="Expandir panel izquierdo (\\)"
-            className="flex h-8 w-8 items-center justify-center rounded-md text-[#a1a1a1] transition-colors hover:bg-[#323236] hover:text-white"
+            className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-[#a1a1aa] transition-colors hover:bg-[#32323a] hover:text-white"
           >
             <PanelLeftOpen className="h-4 w-4" />
           </button>
 
-          <div className="my-0.5 h-px w-5 bg-[#383838]" />
+          <div className="my-0.5 h-px w-5 bg-[#36363e]" />
 
           <button
             type="button"
@@ -333,10 +285,10 @@ export function LeftPanel() {
               setLeftPanelCollapsed(false);
             }}
             title="Presets"
-            className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
+            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors ${
               leftTab === 'presets'
-                ? 'bg-[#0d99ff]/15 text-[#0d99ff]'
-                : 'text-[#9a9a9a] hover:bg-[#323236] hover:text-white'
+                ? 'bg-white/12 text-white'
+                : 'text-[#9a9aa6] hover:bg-[#32323a] hover:text-white'
             }`}
           >
             <Layers className="h-4 w-4" />
@@ -349,48 +301,48 @@ export function LeftPanel() {
               setLeftPanelCollapsed(false);
             }}
             title="Crear propio"
-            className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${
+            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors ${
               leftTab === 'create'
-                ? 'bg-[#0d99ff]/15 text-[#0d99ff]'
-                : 'text-[#9a9a9a] hover:bg-[#323236] hover:text-white'
+                ? 'bg-white/12 text-white'
+                : 'text-[#9a9aa6] hover:bg-[#32323a] hover:text-white'
             }`}
           >
             <SlidersHorizontal className="h-4 w-4" />
           </button>
         </div>
       ) : (
-        <div className="flex h-full w-[240px] flex-col">
-          {/* Tab Switcher: Presets (Biblioteca) vs Crear propio (Constructor) + Collapse */}
-          <div className="flex h-10 shrink-0 items-center border-b border-[#383838] pl-2 pr-1.5 gap-0.5">
+        <div className="flex h-full w-[280px] flex-col">
+          {/* Tab Switcher: Presets vs Crear propio + Collapse */}
+          <div className="flex h-11 shrink-0 items-center border-b border-[#34343c] pl-2.5 pr-2 gap-1">
             <button
               type="button"
               onClick={() => setLeftTab('presets')}
-              className={`relative flex flex-1 items-center justify-center gap-1.5 h-full text-[11px] font-medium transition-colors ${
+              className={`relative flex flex-1 cursor-pointer items-center justify-center gap-1.5 h-full text-[12.5px] font-medium transition-colors ${
                 leftTab === 'presets'
-                  ? 'text-[#ffffff]'
-                  : 'text-[#8e8e8e] hover:text-[#cccccc]'
+                  ? 'text-white'
+                  : 'text-[#8e8e9a] hover:text-[#d4d4dc]'
               }`}
             >
               <Layers className="h-3.5 w-3.5" />
               <span>Presets</span>
               {leftTab === 'presets' && (
-                <span className="absolute bottom-0 left-1.5 right-1.5 h-[2px] rounded-t bg-[#0d99ff]" />
+                <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-t bg-[#e4e4e7]" />
               )}
             </button>
 
             <button
               type="button"
               onClick={() => setLeftTab('create')}
-              className={`relative flex flex-1 items-center justify-center gap-1.5 h-full text-[11px] font-medium transition-colors ${
+              className={`relative flex flex-1 cursor-pointer items-center justify-center gap-1.5 h-full text-[12.5px] font-medium transition-colors ${
                 leftTab === 'create'
-                  ? 'text-[#ffffff]'
-                  : 'text-[#8e8e8e] hover:text-[#cccccc]'
+                  ? 'text-white'
+                  : 'text-[#8e8e9a] hover:text-[#d4d4dc]'
               }`}
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
               <span>Crear propio</span>
               {leftTab === 'create' && (
-                <span className="absolute bottom-0 left-1.5 right-1.5 h-[2px] rounded-t bg-[#0d99ff]" />
+                <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-t bg-[#e4e4e7]" />
               )}
             </button>
 
@@ -399,143 +351,387 @@ export function LeftPanel() {
               onClick={() => setLeftPanelCollapsed(true)}
               title="Minimizar panel (\\)"
               aria-label="Minimizar panel izquierdo"
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-[#8a8a8a] transition-colors hover:bg-[#323236] hover:text-white"
+              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#8a8a96] transition-colors hover:bg-[#32323a] hover:text-white"
             >
-              <PanelLeftClose className="h-3.5 w-3.5" />
+              <PanelLeftClose className="h-4 w-4" />
             </button>
           </div>
 
-      {/* Tab 1: Presets (Pure Library with Search + Category Pills) */}
-      {leftTab === 'presets' ? (
-        <div className="flex min-h-0 flex-1 flex-col">
-          {/* Compact Search & Category Filter Header */}
-          <div className="shrink-0 border-b border-[#323232] p-2.5 pb-2">
-            {/* Search Box */}
-            <div className="mb-2 flex h-7 items-center gap-1.5 rounded-[5px] border border-[#383838] bg-[#1e1e1e] px-2 focus-within:border-[#0d99ff]">
-              <Search className="h-3.5 w-3.5 shrink-0 text-[#767676]" />
-              <input
-                type="text"
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                placeholder="Buscar troquel..."
-                className="w-full min-w-0 bg-transparent text-[11px] text-[#ececec] placeholder:text-[#6e6e6e] outline-none"
-              />
-              {searchQuery && (
-                <button
-                  type="button"
-                  onClick={() => setSearchQuery('')}
-                  className="text-[#767676] hover:text-[#ececec]"
-                  title="Limpiar búsqueda"
-                >
-                  <X className="h-3 w-3" />
-                </button>
-              )}
-            </div>
+          {/* Tab 1: Presets (Pure Library with Search + Category Pills) */}
+          {leftTab === 'presets' ? (
+            <div className="flex min-h-0 flex-1 flex-col">
+              {/* Spacious Search & Category Filter Header */}
+              <div className="shrink-0 border-b border-[#2e2e36] p-3.5 pb-3">
+                <div className="mb-2.5 flex h-9 items-center gap-2 rounded-lg border border-[#363640] bg-[#18181c] px-2.5 focus-within:border-[#6e6e7c]">
+                  <Search className="h-3.5 w-3.5 shrink-0 text-[#7c7c88]" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder="Buscar troquel..."
+                    className="w-full min-w-0 bg-transparent text-[12.5px] text-[#f0f0f4] placeholder:text-[#6e6e7a] outline-none"
+                  />
+                  {searchQuery && (
+                    <button
+                      type="button"
+                      onClick={() => setSearchQuery('')}
+                      className="cursor-pointer text-[#7c7c88] hover:text-[#ececef]"
+                      title="Limpiar búsqueda"
+                    >
+                      <X className="h-3.5 w-3.5" />
+                    </button>
+                  )}
+                </div>
 
-            {/* Category Filter Pills */}
-            <div className="flex flex-wrap gap-1">
-              {FILTER_PILLS.map((pill) => {
-                const selected = activeFilter === pill;
-                const count =
-                  pill === 'Mis Presets' ? customPresets.length : undefined;
-                return (
-                  <button
-                    key={pill}
-                    type="button"
-                    onClick={() => setActiveFilter(pill)}
-                    className={`rounded-full px-2 py-0.5 text-[10px] font-medium transition-colors ${
-                      selected
-                        ? 'bg-[#0d99ff] text-white'
-                        : 'bg-[#1e1e1e] text-[#9a9a9a] border border-[#343434] hover:border-[#4b4b4b] hover:text-[#e5e5e5]'
-                    }`}
-                  >
-                    {pill}
-                    {typeof count === 'number' && count > 0 ? ` (${count})` : ''}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+                {/* Category Filter Pills */}
+                <div className="flex flex-wrap gap-1.5">
+                  {FILTER_PILLS.map((pill) => {
+                    const selected = activeFilter === pill;
+                    const count =
+                      pill === 'Mis Presets' ? customPresets.length : undefined;
+                    return (
+                      <button
+                        key={pill}
+                        type="button"
+                        onClick={() => setActiveFilter(pill)}
+                        className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                          selected
+                            ? 'bg-[#e4e4e7] text-[#18181b]'
+                            : 'border border-[#34343e] bg-[#19191d] text-[#9e9ea8] hover:border-[#4c4c58] hover:text-[#ececef]'
+                        }`}
+                      >
+                        {pill}
+                        {typeof count === 'number' && count > 0
+                          ? ` (${count})`
+                          : ''}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-          {/* Scrollable Preset List */}
-          <div className="panel-scroll flex-1 overflow-y-auto p-2.5">
-            <div className="flex flex-col gap-3">
-              {/* Mis Presets Section */}
-              {filteredCustomPresets.length > 0 && (
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between px-0.5">
-                    <span className="flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wider text-[#8a8a8a]">
-                      <Bookmark className="h-2.5 w-2.5 text-[#0d99ff]" />
-                      Mis Presets
+              {/* Scrollable Preset List */}
+              <div className="panel-scroll flex-1 overflow-y-auto p-3.5">
+                <div className="flex flex-col gap-4">
+                  {/* Mis Presets Section */}
+                  {filteredCustomPresets.length > 0 && (
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between px-0.5">
+                        <span className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#9a9aa6]">
+                          <Bookmark className="h-3 w-3 text-[#c8c8d2]" />
+                          Mis Presets
+                        </span>
+                        <span className="text-[11px] text-[#747480] tabular-nums">
+                          {filteredCustomPresets.length}
+                        </span>
+                      </div>
+
+                      {filteredCustomPresets.map((preset) => {
+                        const isActive = activePresetId === preset.id;
+                        const fmt = getPackagingFormat(preset.formatId);
+
+                        return (
+                          <div
+                            key={preset.id}
+                            className={`group flex items-center gap-2.5 rounded-xl border p-2.5 transition-all ${
+                              isActive
+                                ? 'border-[#646474] bg-[#2e2e36]'
+                                : 'border-[#31313a] bg-[#26262c]/85 hover:border-[#464652] hover:bg-[#2c2c34]'
+                            }`}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => applyCustomPreset(preset.id)}
+                              className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5 text-left"
+                            >
+                              <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-[#363640] bg-[#1a1a1e]">
+                                <FormatSilhouetteIcon
+                                  formatId={preset.formatId}
+                                  active={isActive}
+                                  size="sm"
+                                />
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <span className="block truncate text-[12.5px] font-medium text-[#f0f0f4]">
+                                  {preset.name}
+                                </span>
+                                <p className="mt-0.5 truncate text-[11px] text-[#90909c] tabular-nums">
+                                  {fmt.shortName} · {preset.dimensions.width}×
+                                  {preset.dimensions.height}×
+                                  {preset.dimensions.depth} mm
+                                </p>
+                              </div>
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => deleteCustomPreset(preset.id)}
+                              title="Eliminar preset propio"
+                              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#767682] opacity-65 transition-colors hover:bg-[#3a3a44] hover:text-red-400 group-hover:opacity-100"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          </div>
+                        );
+                      })}
+
+                      {!authUser && (
+                        <div className="mt-1 flex items-start gap-2 rounded-xl border border-[#32323c] bg-[#1a1a1f] p-2.5 text-[11px] leading-snug text-[#9494a0]">
+                          <Cloud className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#a1a1aa]" />
+                          <span>
+                            Guardado en este navegador ·{' '}
+                            <button
+                              type="button"
+                              onClick={openAuthModal}
+                              className="cursor-pointer font-medium text-[#e4e4e7] underline underline-offset-2 hover:text-white"
+                            >
+                              Inicia sesión con Google
+                            </button>{' '}
+                            para sincronizar en la nube
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Empty state when filtering "Mis Presets" and none exist yet */}
+                  {activeFilter === 'Mis Presets' &&
+                    filteredCustomPresets.length === 0 && (
+                      <div className="rounded-xl border border-dashed border-[#3a3a44] bg-[#1a1a1e]/70 p-5 text-center">
+                        <p className="text-[12.5px] font-medium text-[#d4d4dc]">
+                          Aún no tienes presets guardados
+                        </p>
+                        <p className="mt-1.5 text-[11.5px] text-[#848490]">
+                          Crea uno desde la pestaña{' '}
+                          <button
+                            type="button"
+                            onClick={() => setLeftTab('create')}
+                            className="cursor-pointer font-medium text-[#e4e4e7] underline underline-offset-2 hover:text-white"
+                          >
+                            Crear propio
+                          </button>
+                          .
+                        </p>
+                      </div>
+                    )}
+
+                  {/* Curated Catalog Section */}
+                  {filteredCatalogPresets.length > 0 && (
+                    <div className="flex flex-col gap-2">
+                      <div className="flex items-center justify-between px-0.5">
+                        <span className="text-[11px] font-semibold uppercase tracking-wider text-[#8c8c98]">
+                          {activeFilter === 'Todos' ? 'Catálogo' : activeFilter}
+                        </span>
+                        <span className="text-[11px] text-[#72727e] tabular-nums">
+                          {filteredCatalogPresets.length}
+                        </span>
+                      </div>
+
+                      {filteredCatalogPresets.map((preset) => {
+                        const isActive = activePresetId === preset.id;
+                        const fmt = getPackagingFormat(preset.formatId);
+
+                        return (
+                          <button
+                            key={preset.id}
+                            type="button"
+                            onClick={() => applyPreset(preset.id)}
+                            className={`group flex w-full cursor-pointer items-center gap-3 rounded-xl border p-2.5 text-left transition-all ${
+                              isActive
+                                ? 'border-[#646474] bg-[#2e2e36]'
+                                : 'border-[#31313a] bg-[#26262c]/85 hover:border-[#464652] hover:bg-[#2c2c34]'
+                            }`}
+                          >
+                            <div
+                              className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border ${
+                                isActive
+                                  ? 'border-[#525260] bg-[#1a1a1e]'
+                                  : 'border-[#34343e] bg-[#1a1a1e]'
+                              }`}
+                            >
+                              <FormatSilhouetteIcon
+                                formatId={preset.formatId}
+                                active={isActive}
+                              />
+                            </div>
+
+                            <div className="min-w-0 flex-1">
+                              <span
+                                className={`block truncate text-[12.5px] font-medium ${
+                                  isActive ? 'text-white' : 'text-[#ececef]'
+                                }`}
+                              >
+                                {preset.name}
+                              </span>
+                              <p className="mt-0.5 truncate text-[11px] text-[#92929e]">
+                                {fmt.shortName}
+                              </p>
+                              <p className="mt-0.5 text-[11px] text-[#7c7c88] tabular-nums">
+                                {preset.dimensions.width} ×{' '}
+                                {preset.dimensions.height} ×{' '}
+                                {preset.dimensions.depth} mm
+                              </p>
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+
+                  {/* Empty Search Result */}
+                  {activeFilter !== 'Mis Presets' &&
+                    filteredCatalogPresets.length === 0 &&
+                    filteredCustomPresets.length === 0 && (
+                      <p className="py-8 text-center text-[12px] text-[#848490]">
+                        Sin resultados para "{searchQuery}".
+                      </p>
+                    )}
+                </div>
+              </div>
+            </div>
+          ) : (
+            /* Tab 2: Crear propio (Breathable Cards + Smooth Vertical Scroll) */
+            <div className="panel-scroll flex-1 overflow-y-auto p-3.5">
+              <div className="flex flex-col gap-3.5">
+                {/* Card 1: Format Grid */}
+                <section className="rounded-xl border border-[#31313a] bg-[#26262c]/85 p-3.5">
+                  <div className="mb-2.5 flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#f0f0f4]">
+                      <Layers className="h-3.5 w-3.5 text-[#9a9aa6]" />
+                      Estructura base
                     </span>
-                    <span className="text-[10px] text-[#6e6e6e] tabular-nums">
-                      {filteredCustomPresets.length}
+                    <span className="text-[11px] text-[#7c7c88] tabular-nums">
+                      {PACKAGING_FORMATS.length}
                     </span>
                   </div>
 
-                  {filteredCustomPresets.map((preset) => {
-                    const isActive = activePresetId === preset.id;
-                    const fmt = getPackagingFormat(preset.formatId);
-                    const matSwatch = MATERIAL_CONFIGS[preset.material].swatchHex;
+                  <div className="grid grid-cols-2 gap-2">
+                    {PACKAGING_FORMATS.map((fmt) => {
+                      const selected = formatId === fmt.id;
+                      return (
+                        <button
+                          key={fmt.id}
+                          type="button"
+                          title={fmt.shortDescription}
+                          onClick={() => setFormat(fmt.id)}
+                          className={`flex cursor-pointer flex-col items-center justify-center gap-1.5 rounded-lg border px-2 py-2.5 text-center transition-all ${
+                            selected
+                              ? 'border-[#666678] bg-[#32323c] text-white'
+                              : 'border-[#33333d] bg-[#1a1a1f] text-[#c8c8d2] hover:border-[#4b4b58] hover:bg-[#23232a]'
+                          }`}
+                        >
+                          <FormatSilhouetteIcon
+                            formatId={fmt.id}
+                            active={selected}
+                            size="sm"
+                          />
+                          <span className="w-full truncate text-[11px] font-medium leading-tight">
+                            {fmt.name}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
 
-                    return (
-                      <div
-                        key={preset.id}
-                        className={`group flex items-center gap-2 rounded-lg border p-2 transition-all ${
-                          isActive
-                            ? 'border-[#0d99ff]/80 bg-[#0d99ff]/10'
-                            : 'border-[#333333] bg-[#2a2a2a]/60 hover:border-[#454545] hover:bg-[#2f2f2f]'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => applyCustomPreset(preset.id)}
-                          className="flex min-w-0 flex-1 items-center gap-2 text-left"
-                        >
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-[#363636] bg-[#1e1e1e]">
-                            <FormatSilhouetteIcon
-                              formatId={preset.formatId}
-                              active={isActive}
-                              size="sm"
-                            />
-                          </div>
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5">
-                              <span className="truncate text-[11px] font-medium text-[#ececec]">
-                                {preset.name}
-                              </span>
-                              <span
-                                className="h-2 w-2 shrink-0 rounded-full border border-white/20"
-                                style={{ backgroundColor: matSwatch }}
-                              />
-                            </div>
-                            <p className="truncate text-[10px] text-[#8a8a8a] tabular-nums">
-                              {fmt.shortName} · {preset.dimensions.width}×
-                              {preset.dimensions.height}×{preset.dimensions.depth}
-                            </p>
-                          </div>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => deleteCustomPreset(preset.id)}
-                          title="Eliminar preset propio"
-                          className="flex h-6 w-6 shrink-0 items-center justify-center rounded text-[#6f6f6f] opacity-60 transition-colors hover:bg-[#3a3a3a] hover:text-red-400 group-hover:opacity-100"
-                        >
-                          <Trash2 className="h-3 w-3" />
-                        </button>
-                      </div>
-                    );
-                  })}
+                {/* Card 2: Dimensions (W / H / D only — zero Thickness UI) */}
+                <section className="rounded-xl border border-[#31313a] bg-[#26262c]/85 p-3.5">
+                  <div className="mb-3 flex items-center justify-between">
+                    <span className="flex items-center gap-1.5 text-[12.5px] font-semibold text-[#f0f0f4]">
+                      <Ruler className="h-3.5 w-3.5 text-[#9a9aa6]" />
+                      Dimensiones
+                    </span>
+                    <button
+                      type="button"
+                      onClick={resetFormatDefaults}
+                      title="Restablecer medidas base del formato"
+                      className="flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[11px] text-[#8a8a96] transition-colors hover:bg-[#33333c] hover:text-white"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>Base</span>
+                    </button>
+                  </div>
+
+                  <div className="flex flex-col gap-2.5">
+                    <ScrubNumberInput
+                      label="Ancho"
+                      shortKey="W"
+                      value={dimensions.width}
+                      range={activeFormat.dimensionLimits.width}
+                      onChange={(v) => setDimension('width', v)}
+                    />
+                    <ScrubNumberInput
+                      label="Alto"
+                      shortKey="H"
+                      value={dimensions.height}
+                      range={activeFormat.dimensionLimits.height}
+                      isDecimal={activeFormat.dimensionLimits.height.step < 1}
+                      onChange={(v) => setDimension('height', v)}
+                    />
+                    <ScrubNumberInput
+                      label="Profundidad"
+                      shortKey="D"
+                      value={dimensions.depth}
+                      range={activeFormat.dimensionLimits.depth}
+                      onChange={(v) => setDimension('depth', v)}
+                    />
+                  </div>
+
+                  <div className="mt-3 flex items-center justify-between rounded-lg border border-[#32323c] bg-[#1a1a1e] px-3 py-2 text-[11.5px] tabular-nums">
+                    <span className="text-[#8e8e9a]">Pliego total</span>
+                    <span className="font-semibold text-[#e4e4e7]">
+                      {Math.round(liveLayout.boundingBox.width)} ×{' '}
+                      {Math.round(liveLayout.boundingBox.height)} mm
+                    </span>
+                  </div>
+                </section>
+
+                {/* Card 3: Save Custom Preset */}
+                <section className="rounded-xl border border-[#31313a] bg-[#26262c]/85 p-3.5">
+                  <label
+                    htmlFor="custom-preset-name"
+                    className="mb-2 block text-[12.5px] font-semibold text-[#f0f0f4]"
+                  >
+                    Guardar como preset
+                  </label>
+                  <input
+                    id="custom-preset-name"
+                    type="text"
+                    maxLength={42}
+                    value={newPresetName}
+                    onChange={(e) => setNewPresetName(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') handleCreateAndSavePreset();
+                    }}
+                    placeholder="Mi caja pizza especial"
+                    className="mb-2.5 h-9 w-full rounded-lg border border-[#363640] bg-[#19191d] px-3 text-[12.5px] text-[#f0f0f4] placeholder:text-[#6e6e7a] outline-none focus:border-[#6e6e7c]"
+                  />
+
+                  <button
+                    type="button"
+                    onClick={handleCreateAndSavePreset}
+                    disabled={!newPresetName.trim()}
+                    className="flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg bg-[#f4f4f5] text-[12px] font-semibold text-[#18181b] shadow-xs transition-colors hover:bg-white disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    <Save className="h-3.5 w-3.5" />
+                    <span>Crear y guardar preset</span>
+                  </button>
+
+                  {savedToast && (
+                    <div className="mt-2.5 flex items-start gap-1.5 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-2 text-[11px] font-medium leading-snug text-emerald-300">
+                      <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                      <span>{savedToast}</span>
+                    </div>
+                  )}
 
                   {!authUser && (
-                    <div className="mt-1 flex items-start gap-1.5 rounded-md border border-[#34343a] bg-[#1e1e22]/90 px-2 py-1.5 text-[10px] leading-snug text-[#8e8e98]">
-                      <Cloud className="mt-0.5 h-3 w-3 shrink-0 text-[#0d99ff]" />
+                    <div className="mt-2.5 flex items-start gap-2 rounded-lg border border-[#32323c] bg-[#1a1a1f] p-2.5 text-[11px] leading-snug text-[#9494a0]">
+                      <Cloud className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#a1a1aa]" />
                       <span>
                         Guardado en este navegador ·{' '}
                         <button
                           type="button"
                           onClick={openAuthModal}
-                          className="cursor-pointer font-medium text-[#5cb8ff] underline-offset-2 hover:underline"
+                          className="cursor-pointer font-medium text-[#e4e4e7] underline underline-offset-2 hover:text-white"
                         >
                           Inicia sesión con Google
                         </button>{' '}
@@ -543,321 +739,16 @@ export function LeftPanel() {
                       </span>
                     </div>
                   )}
-                </div>
-              )}
-
-              {/* Empty state when filtering "Mis Presets" and none exist yet */}
-              {activeFilter === 'Mis Presets' &&
-                filteredCustomPresets.length === 0 && (
-                  <div className="rounded-lg border border-dashed border-[#3a3a3a] bg-[#1e1e1e]/60 p-4 text-center">
-                    <p className="text-[11px] font-medium text-[#b8b8b8]">
-                      Aún no tienes presets guardados
-                    </p>
-                    <p className="mt-1 text-[10px] text-[#7a7a7a]">
-                      Crea uno desde la pestaña{' '}
-                      <button
-                        type="button"
-                        onClick={() => setLeftTab('create')}
-                        className="font-medium text-[#0d99ff] hover:underline"
-                      >
-                        Crear propio
-                      </button>
-                      .
-                    </p>
-                  </div>
-                )}
-
-              {/* Curated Catalog Section */}
-              {filteredCatalogPresets.length > 0 && (
-                <div className="flex flex-col gap-1.5">
-                  <div className="flex items-center justify-between px-0.5">
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-[#7a7a7a]">
-                      {activeFilter === 'Todos' ? 'Catálogo' : activeFilter}
-                    </span>
-                    <span className="text-[10px] text-[#6e6e6e] tabular-nums">
-                      {filteredCatalogPresets.length}
-                    </span>
-                  </div>
-
-                  {filteredCatalogPresets.map((preset) => {
-                    const isActive = activePresetId === preset.id;
-                    const fmt = getPackagingFormat(preset.formatId);
-                    const matCfg = MATERIAL_CONFIGS[preset.material];
-
-                    return (
-                      <button
-                        key={preset.id}
-                        type="button"
-                        onClick={() => applyPreset(preset.id)}
-                        className={`group flex w-full items-center gap-2.5 rounded-lg border p-2 text-left transition-all ${
-                          isActive
-                            ? 'border-[#0d99ff]/80 bg-[#0d99ff]/10'
-                            : 'border-[#333333] bg-[#2a2a2a]/60 hover:border-[#454545] hover:bg-[#2f2f2f]'
-                        }`}
-                      >
-                        <div
-                          className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-md border ${
-                            isActive
-                              ? 'border-[#0d99ff]/35 bg-[#1e1e1e]'
-                              : 'border-[#363636] bg-[#1e1e1e]'
-                          }`}
-                        >
-                          <FormatSilhouetteIcon
-                            formatId={preset.formatId}
-                            active={isActive}
-                          />
-                        </div>
-
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-1">
-                            <span
-                              className={`truncate text-[11px] font-medium ${
-                                isActive ? 'text-white' : 'text-[#e5e5e5]'
-                              }`}
-                            >
-                              {preset.name}
-                            </span>
-                            <span
-                              className="h-2.5 w-2.5 shrink-0 rounded-full border border-white/20"
-                              style={{ backgroundColor: matCfg.swatchHex }}
-                              title={`${matCfg.label} · ${preset.finish === 'satin' ? 'Satinado' : 'Mate'}`}
-                            />
-                          </div>
-                          <p className="truncate text-[10px] text-[#8a8a8a]">
-                            {fmt.shortName} ·{' '}
-                            {matCfg.label
-                              .replace('Cartulina ', '')
-                              .replace('Cartón ', '')}{' '}
-                            {preset.finish === 'satin' ? 'Satin.' : 'Mate'}
-                          </p>
-                          <p className="mt-0.5 text-[10px] text-[#787878] tabular-nums">
-                            {preset.dimensions.width} ×{' '}
-                            {preset.dimensions.height} ×{' '}
-                            {preset.dimensions.depth} mm
-                          </p>
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-
-              {/* Empty Search Result */}
-              {activeFilter !== 'Mis Presets' &&
-                filteredCatalogPresets.length === 0 &&
-                filteredCustomPresets.length === 0 && (
-                  <p className="py-6 text-center text-[11px] text-[#7a7a7a]">
-                    Sin resultados para "{searchQuery}".
-                  </p>
-                )}
+                </section>
+              </div>
             </div>
+          )}
+
+          {/* Subtle Footer Hint */}
+          <div className="flex h-9 shrink-0 items-center justify-between border-t border-[#34343c] px-3.5 text-[11px] text-[#7c7c88]">
+            <span>Arrastrar: orbitar</span>
+            <span>Scroll: zoom</span>
           </div>
-        </div>
-      ) : (
-        /* Tab 2: Crear propio (Constructor + Save to Mis Presets) */
-        <div className="panel-scroll flex-1 overflow-y-auto p-2.5">
-          <div className="flex flex-col gap-3.5">
-            {/* 1. Compact 2-Column Visual Grid of All Registered Formats */}
-            <section>
-              <div className="mb-2 flex items-center justify-between px-0.5">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8a8a8a]">
-                  Estructura base
-                </span>
-                <span className="text-[10px] text-[#6e6e6e] tabular-nums">
-                  {PACKAGING_FORMATS.length} formatos
-                </span>
-              </div>
-
-              <div className="grid grid-cols-2 gap-1.5">
-                {PACKAGING_FORMATS.map((fmt) => {
-                  const selected = formatId === fmt.id;
-                  return (
-                    <button
-                      key={fmt.id}
-                      type="button"
-                      title={fmt.shortDescription}
-                      onClick={() => setFormat(fmt.id)}
-                      className={`flex flex-col items-center justify-center gap-1 rounded-lg border px-1.5 py-2 text-center transition-all ${
-                        selected
-                          ? 'border-[#0d99ff]/85 bg-[#0d99ff]/12 text-white'
-                          : 'border-[#333333] bg-[#1e1e1e]/80 text-[#cccccc] hover:border-[#4b4b4b] hover:bg-[#2a2a2a]'
-                      }`}
-                    >
-                      <FormatSilhouetteIcon
-                        formatId={fmt.id}
-                        active={selected}
-                        size="sm"
-                      />
-                      <span className="w-full truncate text-[10px] font-medium leading-tight">
-                        {fmt.name}
-                      </span>
-                    </button>
-                  );
-                })}
-              </div>
-            </section>
-
-            {/* 2. Scrubbable Custom Dimensions */}
-            <section className="border-t border-[#333333] pt-3">
-              <div className="mb-2 flex items-center justify-between px-0.5">
-                <span className="text-[11px] font-semibold text-[#ececec]">
-                  Dimensiones
-                </span>
-                <button
-                  type="button"
-                  onClick={resetFormatDefaults}
-                  title="Restablecer medidas base del formato"
-                  className="flex items-center gap-1 text-[10px] text-[#7c7c7c] transition-colors hover:text-[#ececec]"
-                >
-                  <RotateCcw className="h-2.5 w-2.5" />
-                  <span>Base</span>
-                </button>
-              </div>
-
-              <div className="grid grid-cols-2 gap-2">
-                <ScrubNumberInput
-                  label="Ancho"
-                  shortKey="W"
-                  value={dimensions.width}
-                  range={activeFormat.dimensionLimits.width}
-                  onChange={(v) => setDimension('width', v)}
-                />
-                <ScrubNumberInput
-                  label="Alto"
-                  shortKey="H"
-                  value={dimensions.height}
-                  range={activeFormat.dimensionLimits.height}
-                  isDecimal={activeFormat.dimensionLimits.height.step < 1}
-                  onChange={(v) => setDimension('height', v)}
-                />
-                <ScrubNumberInput
-                  label="Profundidad"
-                  shortKey="D"
-                  value={dimensions.depth}
-                  range={activeFormat.dimensionLimits.depth}
-                  onChange={(v) => setDimension('depth', v)}
-                />
-                <ScrubNumberInput
-                  label="Grosor"
-                  shortKey="T"
-                  value={dimensions.thickness}
-                  range={activeFormat.dimensionLimits.thickness}
-                  isDecimal
-                  onChange={(v) => setDimension('thickness', v)}
-                />
-              </div>
-            </section>
-
-            {/* 3. Live Technical Print Summary */}
-            <section className="rounded-lg border border-[#353535] bg-[#1e1e1e] p-2.5">
-              <div className="mb-1.5 flex items-center justify-between">
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8a8a8a]">
-                  Pliego en vivo
-                </span>
-                <span className="text-[10px] text-[#787878] tabular-nums">
-                  {liveLayout.panelList.length} piezas
-                </span>
-              </div>
-
-              <div className="flex flex-col gap-1 text-[11px] tabular-nums">
-                <div className="flex items-center justify-between">
-                  <span className="text-[#8a8a8a]">Armado</span>
-                  <span className="font-medium text-[#e5e5e5]">
-                    {dimensions.width}×{dimensions.height}×{dimensions.depth} mm
-                  </span>
-                </div>
-                <div className="flex items-center justify-between">
-                  <span className="text-[#8a8a8a]">Pliego total</span>
-                  <span className="font-semibold text-[#0d99ff]">
-                    {Math.round(liveLayout.boundingBox.width)}×
-                    {Math.round(liveLayout.boundingBox.height)} mm
-                  </span>
-                </div>
-              </div>
-            </section>
-
-            {/* 4. Save Custom Preset Block */}
-            <section className="border-t border-[#333333] pt-3">
-              <label
-                htmlFor="custom-preset-name"
-                className="mb-1.5 block text-[11px] font-semibold text-[#ececec]"
-              >
-                Guardar como preset
-              </label>
-              <input
-                id="custom-preset-name"
-                type="text"
-                maxLength={42}
-                value={newPresetName}
-                onChange={(e) => setNewPresetName(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') handleCreateAndSavePreset();
-                }}
-                placeholder="Mi caja pizza especial"
-                className="mb-2 h-7 w-full rounded-[5px] border border-[#383838] bg-[#1e1e1e] px-2 text-[11px] text-[#ececec] placeholder:text-[#666666] outline-none focus:border-[#0d99ff]"
-              />
-
-              <button
-                type="button"
-                onClick={handleCreateAndSavePreset}
-                disabled={!newPresetName.trim()}
-                className="flex h-8 w-full items-center justify-center gap-1.5 rounded-md bg-[#0d99ff] text-[11px] font-semibold text-white shadow-xs transition-colors hover:bg-[#0088ee] active:bg-[#0077d4] disabled:cursor-not-allowed disabled:opacity-40"
-              >
-                <Save className="h-3.5 w-3.5" />
-                <span>Crear y guardar preset</span>
-              </button>
-
-              {savedToast && (
-                <div className="mt-2 flex items-start gap-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/12 px-2 py-1.5 text-[10px] font-medium leading-snug text-emerald-300">
-                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  <span>{savedToast}</span>
-                </div>
-              )}
-
-              {!authUser && (
-                <div className="mt-2.5 flex items-start gap-1.5 rounded-md border border-[#34343a] bg-[#1e1e22]/90 px-2 py-1.5 text-[10px] leading-snug text-[#8e8e98]">
-                  <Cloud className="mt-0.5 h-3 w-3 shrink-0 text-[#0d99ff]" />
-                  <span>
-                    Guardado en este navegador ·{' '}
-                    <button
-                      type="button"
-                      onClick={openAuthModal}
-                      className="cursor-pointer font-medium text-[#5cb8ff] underline-offset-2 hover:underline"
-                    >
-                      Inicia sesión con Google
-                    </button>{' '}
-                    para sincronizar en la nube
-                  </span>
-                </div>
-              )}
-            </section>
-
-            {/* Viewport Guides */}
-            <section className="border-t border-[#333333] pt-2.5">
-              <div className="flex flex-col gap-0.5">
-                <ToggleSwitch
-                  checked={showDimensionGuides}
-                  onChange={setShowDimensionGuides}
-                  label="Cotas en el suelo"
-                  icon={<Ruler className="h-3.5 w-3.5" />}
-                />
-                <ToggleSwitch
-                  checked={showFloorGrid}
-                  onChange={setShowFloorGrid}
-                  label="Rejilla de referencia"
-                  icon={<Grid3X3 className="h-3.5 w-3.5" />}
-                />
-              </div>
-            </section>
-          </div>
-        </div>
-      )}
-
-      {/* Subtle Footer Hint */}
-      <div className="flex h-8 shrink-0 items-center justify-between border-t border-[#383838] px-3 text-[10px] text-[#767676]">
-        <span>Arrastrar: orbitar</span>
-        <span>Scroll: zoom</span>
-      </div>
         </div>
       )}
     </aside>

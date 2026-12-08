@@ -1,20 +1,10 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
-import {
-  Box,
-  Camera,
-  Check,
-  Download,
-  Image as ImageIcon,
-  Sparkles,
-  Upload,
-  X,
-} from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Box, Camera, Check, Download, Sparkles, X } from 'lucide-react';
 import {
   PACKAGING_PRESETS,
   usePackagingStore,
 } from '../store/usePackagingStore';
 import { getPackagingFormat } from '../packaging/registry';
-import { downloadDielineSvg } from '../utils/exportDielineSvg';
 import {
   captureStudioMockupPng,
   type PngExportBackground,
@@ -33,16 +23,11 @@ export function TopBar() {
   const dimensions = usePackagingStore((s) => s.dimensions);
   const activePresetId = usePackagingStore((s) => s.activePresetId);
   const customPresets = usePackagingStore((s) => s.customPresets);
-  const uploadedTexture = usePackagingStore((s) => s.uploadedTexture);
   const returnToHome = usePackagingStore((s) => s.returnToHome);
   const enterPresentation = usePackagingStore((s) => s.enterPresentation);
-  const setUploadedTexture = usePackagingStore((s) => s.setUploadedTexture);
-  const loadArtworkFile = usePackagingStore((s) => s.loadArtworkFile);
 
-  const fileInputRef = useRef<HTMLInputElement>(null);
   const pngPopoverRef = useRef<HTMLDivElement>(null);
 
-  const [svgFeedback, setSvgFeedback] = useState<'idle' | 'downloaded'>('idle');
   const [pngOpen, setPngOpen] = useState(false);
   const [pngScale, setPngScale] = useState<PngExportScale>(2);
   const [pngBg, setPngBg] = useState<PngExportBackground>('studio');
@@ -80,12 +65,6 @@ export function TopBar() {
     };
   }, [pngOpen]);
 
-  const handleDownloadSvg = () => {
-    downloadDielineSvg(formatId, dimensions);
-    setSvgFeedback('downloaded');
-    window.setTimeout(() => setSvgFeedback('idle'), 2200);
-  };
-
   const handleExportPng = async () => {
     if (pngStatus === 'capturing') return;
     setPngStatus('capturing');
@@ -105,113 +84,55 @@ export function TopBar() {
     }
   };
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    void loadArtworkFile(file);
-    e.target.value = '';
-  };
-
   return (
-    <header className="relative z-40 flex h-12 w-full shrink-0 items-center justify-between border-b border-[#383838] bg-[#252525] px-3">
-      {/* Left: Brand Identity (click to return smoothly to Home without losing project state) */}
+    <header className="relative z-40 flex h-12 w-full shrink-0 items-center justify-between border-b border-[#34343c] bg-[#222226] px-3.5">
+      {/* Left: Brand Identity */}
       <button
         type="button"
         onClick={returnToHome}
         title="Volver a la pantalla de inicio"
         className="group flex shrink-0 cursor-pointer items-center gap-2 rounded-md py-1 pr-1.5 text-left transition-opacity hover:opacity-90"
       >
-        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#0d99ff]/15 border border-[#0d99ff]/30 text-[#0d99ff] transition-colors group-hover:border-[#0d99ff]/60 group-hover:bg-[#0d99ff]/25">
+        <div className="flex h-7 w-7 items-center justify-center rounded-md border border-[#3c3c46] bg-[#2c2c32] text-[#e4e4e7] transition-colors group-hover:border-[#52525e] group-hover:text-white">
           <Box className="h-4 w-4 stroke-[2]" />
         </div>
         <div className="flex items-baseline gap-2">
-          <span className="text-[13px] font-semibold tracking-tight text-[#ececec] group-hover:text-white">
+          <span className="text-[13.5px] font-semibold tracking-tight text-[#f0f0f4] group-hover:text-white">
             PackStudio
           </span>
-          <span className="hidden lg:inline-block rounded bg-[#1e1e1e] border border-[#383838] px-1.5 py-0.5 text-[10px] font-medium text-[#8a8a8a]">
+          <span className="hidden lg:inline-block rounded border border-[#34343c] bg-[#1a1a1e] px-1.5 py-0.5 text-[10px] font-medium text-[#8a8a96]">
             Beta
           </span>
         </div>
       </button>
 
       {/* Center: Clean Minimalist Active Format / Preset Indicator */}
-      <div className="pointer-events-none hidden md:flex items-center gap-2 rounded-md border border-[#323232] bg-[#1e1e1e]/85 px-2.5 py-1">
-        <span className="h-1.5 w-1.5 rounded-full bg-[#0d99ff]" />
-        <span className="max-w-[200px] truncate text-[11px] font-medium text-[#e4e4e7]">
+      <div className="pointer-events-none hidden md:flex items-center gap-2 rounded-full border border-[#32323a] bg-[#1a1a1e]/90 px-3 py-1">
+        <span className="h-1.5 w-1.5 rounded-full bg-[#a1a1aa]" />
+        <span className="max-w-[220px] truncate text-[12px] font-medium text-[#ececef]">
           {activeLabel}
         </span>
-        <span className="text-[#4a4a4f]">·</span>
-        <span className="text-[11px] text-[#9a9a9a] tabular-nums">
+        <span className="text-[#4a4a54]">·</span>
+        <span className="text-[11.5px] text-[#9a9aa6] tabular-nums">
           {dimensions.width} × {dimensions.height} × {dimensions.depth} mm
         </span>
       </div>
 
-      {/* Right: Action Buttons (Descargar Troquel SVG · Subir Diseño · Exportar PNG) */}
+      {/* Right: Render en vivo · Exportar PNG · Account */}
       <div
         data-tour="export-actions"
-        className="flex shrink-0 items-center gap-1.5"
+        className="flex shrink-0 items-center gap-2"
       >
-        {/* Download 1:1 mm SVG Dieline */}
+        {/* Dedicated Live Render Mode */}
         <button
           type="button"
-          onClick={handleDownloadSvg}
-          title="Descargar troquel vectorial 1:1 en milímetros (Figma / Illustrator)"
-          className={`flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md border px-2.5 text-[11px] font-medium transition-colors ${
-            svgFeedback === 'downloaded'
-              ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300'
-              : 'border-[#383838] bg-[#2c2c2c] text-[#dcdcdc] hover:bg-[#353535] hover:text-white'
-          }`}
+          onClick={enterPresentation}
+          title="Abrir Render en vivo 3D"
+          className="flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3d3d48] bg-[#2b2b32] px-3 text-[12px] font-medium text-[#ececf0] transition-colors hover:border-[#545462] hover:bg-[#34343d] hover:text-white"
         >
-          {svgFeedback === 'downloaded' ? (
-            <>
-              <Check className="h-3.5 w-3.5 shrink-0" />
-              <span>SVG descargado</span>
-            </>
-          ) : (
-            <>
-              <Download className="h-3.5 w-3.5 shrink-0 text-[#a1a1a1]" />
-              <span>
-                <span className="hidden xl:inline">Descargar </span>Troquel SVG
-              </span>
-            </>
-          )}
+          <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#c8c8d4]" />
+          <span>Render en vivo</span>
         </button>
-
-        {/* Upload Artwork */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".png,.jpg,.jpeg,.svg,.webp,image/png,image/jpeg,image/svg+xml,image/webp"
-          onChange={handleFileChange}
-          className="hidden"
-        />
-
-        {uploadedTexture ? (
-          <div className="flex h-7 items-center gap-1.5 rounded-md border border-[#0d99ff]/40 bg-[#0d99ff]/15 pl-2 pr-1 text-[11px] font-medium text-[#6ec4ff]">
-            <ImageIcon className="h-3.5 w-3.5 shrink-0" />
-            <span className="max-w-[96px] truncate" title={uploadedTexture.name}>
-              {uploadedTexture.name}
-            </span>
-            <button
-              type="button"
-              onClick={() => setUploadedTexture(null)}
-              title="Quitar diseño"
-              className="flex h-5 w-5 items-center justify-center rounded hover:bg-[#0d99ff]/25 text-[#9bd6ff]"
-            >
-              <X className="h-3 w-3" />
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            title="Subir imagen PNG, JPG o SVG del troquel"
-            className="flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md border border-[#383838] bg-[#2c2c2c] px-2.5 text-[11px] font-medium text-[#dcdcdc] transition-colors hover:bg-[#353535] hover:text-white"
-          >
-            <Upload className="h-3.5 w-3.5 shrink-0 text-[#a1a1a1]" />
-            <span>Subir Diseño</span>
-          </button>
-        )}
 
         {/* Export HD Mockup PNG Popover */}
         <div ref={pngPopoverRef} className="relative">
@@ -220,10 +141,10 @@ export function TopBar() {
             onClick={() => setPngOpen((v) => !v)}
             aria-expanded={pngOpen}
             title="Exportar render PNG de alta resolución"
-            className={`flex h-7 items-center gap-1.5 whitespace-nowrap rounded-md px-2.5 text-[11px] font-semibold transition-colors ${
+            className={`flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3 text-[12px] font-semibold transition-colors ${
               pngOpen
-                ? 'bg-[#0088ee] text-white'
-                : 'bg-[#0d99ff] text-white hover:bg-[#0088ee]'
+                ? 'bg-[#e4e4e7] text-[#141418]'
+                : 'bg-[#f4f4f5] text-[#18181b] hover:bg-white'
             }`}
           >
             <Camera className="h-3.5 w-3.5 shrink-0" />
@@ -231,15 +152,15 @@ export function TopBar() {
           </button>
 
           {pngOpen && (
-            <div className="absolute right-0 top-9 z-50 w-64 rounded-lg border border-[#3d3d3d] bg-[#252525] p-3 shadow-2xl">
-              <div className="mb-2.5 flex items-center justify-between">
-                <span className="text-[11px] font-semibold text-[#ececec]">
+            <div className="absolute right-0 top-10 z-50 w-68 rounded-xl border border-[#3d3d46] bg-[#242429] p-3.5 shadow-2xl">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-[12px] font-semibold text-[#f0f0f4]">
                   Exportar Mockup PNG
                 </span>
                 <button
                   type="button"
                   onClick={() => setPngOpen(false)}
-                  className="rounded p-0.5 text-[#7a7a7a] hover:bg-[#333333] hover:text-white"
+                  className="cursor-pointer rounded p-0.5 text-[#7a7a86] hover:bg-[#33333c] hover:text-white"
                 >
                   <X className="h-3.5 w-3.5" />
                 </button>
@@ -247,10 +168,10 @@ export function TopBar() {
 
               {/* Resolution selector */}
               <div className="mb-3">
-                <span className="mb-1.5 block text-[10px] font-medium text-[#8e8e8e]">
+                <span className="mb-1.5 block text-[11px] font-medium text-[#92929e]">
                   Resolución
                 </span>
-                <div className="grid grid-cols-3 gap-1 rounded-md border border-[#363636] bg-[#1e1e1e] p-0.5">
+                <div className="grid grid-cols-3 gap-1 rounded-lg border border-[#36363e] bg-[#1a1a1e] p-0.5">
                   {SCALE_OPTIONS.map((opt) => {
                     const selected = pngScale === opt.value;
                     return (
@@ -258,16 +179,16 @@ export function TopBar() {
                         key={opt.value}
                         type="button"
                         onClick={() => setPngScale(opt.value)}
-                        className={`flex flex-col items-center justify-center rounded-[4px] py-1 transition-colors ${
+                        className={`flex cursor-pointer flex-col items-center justify-center rounded-md py-1.5 transition-colors ${
                           selected
-                            ? 'bg-[#353535] text-white'
-                            : 'text-[#8e8e8e] hover:text-[#dcdcdc]'
+                            ? 'bg-[#35353e] text-white'
+                            : 'text-[#8e8e98] hover:text-[#dcdce2]'
                         }`}
                       >
-                        <span className="text-[11px] font-semibold leading-tight">
+                        <span className="text-[11.5px] font-semibold leading-tight">
                           {opt.label}
                         </span>
-                        <span className="text-[9px] text-[#8a8a8a]">
+                        <span className="text-[9.5px] text-[#8a8a94]">
                           {opt.hint}
                         </span>
                       </button>
@@ -277,18 +198,18 @@ export function TopBar() {
               </div>
 
               {/* Background selector */}
-              <div className="mb-3">
-                <span className="mb-1.5 block text-[10px] font-medium text-[#8e8e8e]">
+              <div className="mb-3.5">
+                <span className="mb-1.5 block text-[11px] font-medium text-[#92929e]">
                   Fondo
                 </span>
-                <div className="grid grid-cols-2 gap-1 rounded-md border border-[#363636] bg-[#1e1e1e] p-0.5">
+                <div className="grid grid-cols-2 gap-1 rounded-lg border border-[#36363e] bg-[#1a1a1e] p-0.5">
                   <button
                     type="button"
                     onClick={() => setPngBg('studio')}
-                    className={`h-7 rounded-[4px] text-[10px] font-medium transition-colors ${
+                    className={`h-8 cursor-pointer rounded-md text-[11px] font-medium transition-colors ${
                       pngBg === 'studio'
-                        ? 'bg-[#353535] text-white'
-                        : 'text-[#8e8e8e] hover:text-[#dcdcdc]'
+                        ? 'bg-[#35353e] text-white'
+                        : 'text-[#8e8e98] hover:text-[#dcdce2]'
                     }`}
                   >
                     Estudio actual
@@ -296,16 +217,16 @@ export function TopBar() {
                   <button
                     type="button"
                     onClick={() => setPngBg('transparent')}
-                    className={`h-7 rounded-[4px] text-[10px] font-medium transition-colors ${
+                    className={`h-8 cursor-pointer rounded-md text-[11px] font-medium transition-colors ${
                       pngBg === 'transparent'
-                        ? 'bg-[#353535] text-white'
-                        : 'text-[#8e8e8e] hover:text-[#dcdcdc]'
+                        ? 'bg-[#35353e] text-white'
+                        : 'text-[#8e8e98] hover:text-[#dcdce2]'
                     }`}
                   >
                     Transparente
                   </button>
                 </div>
-                <p className="mt-1.5 text-[10px] text-[#787878]">
+                <p className="mt-1.5 text-[10.5px] text-[#7c7c88]">
                   {pngBg === 'transparent'
                     ? 'Exporta PNG con canal alfa real sin fondo, rejilla ni cotas.'
                     : 'Incluye el ciclorama de estudio y las sombras limpias sin cotas.'}
@@ -316,10 +237,10 @@ export function TopBar() {
                 type="button"
                 onClick={handleExportPng}
                 disabled={pngStatus === 'capturing'}
-                className={`flex h-8 w-full items-center justify-center gap-1.5 rounded-md text-[11px] font-semibold transition-colors ${
+                className={`flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg text-[12px] font-semibold transition-colors ${
                   pngStatus === 'done'
                     ? 'bg-emerald-600 text-white'
-                    : 'bg-[#0d99ff] text-white hover:bg-[#0088ee]'
+                    : 'bg-[#f4f4f5] text-[#18181b] hover:bg-white'
                 }`}
               >
                 {pngStatus === 'done' ? (
@@ -342,19 +263,7 @@ export function TopBar() {
           )}
         </div>
 
-        {/* Dedicated Photoshoot Presentation Mode */}
-        <button
-          type="button"
-          onClick={enterPresentation}
-          title="Abrir Modo Presentación fotográfica 3D"
-          className="flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-[#0d99ff]/45 bg-[#0d99ff]/14 px-2.5 text-[11px] font-semibold text-[#7cc8ff] transition-colors hover:border-[#0d99ff]/80 hover:bg-[#0d99ff]/24 hover:text-white"
-        >
-          <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#38bdf8]" />
-          <span>Presentación</span>
-        </button>
-
-        {/* Account / Cloud Sync Menu */}
-        <div className="mx-0.5 h-4 w-px bg-[#383838]" />
+        <div className="mx-0.5 h-4 w-px bg-[#36363e]" />
         <AccountMenu variant="studio" />
       </div>
     </header>

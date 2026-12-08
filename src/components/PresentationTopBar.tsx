@@ -150,7 +150,7 @@ export function PresentationTopBar() {
         await capturePresentationPhotoPng({
           scale: quality,
           aspect: presentationAspect,
-          filename: `packstudio-presentacion-${formatId}-${presentationHdri}-${presentationSurface}.png`,
+          filename: `packstudio-render-en-vivo-${formatId}-${presentationHdri}-${presentationSurface}.png`,
         });
       }
 
@@ -173,16 +173,23 @@ export function PresentationTopBar() {
 
   return (
     <>
-      <header className="relative z-40 flex h-12 w-full shrink-0 items-center justify-between border-b border-[#383838] bg-[#222226]/95 px-3 backdrop-blur-md">
-        {/* Left: Return cleanly to Studio Editor */}
-        <button
-          type="button"
-          onClick={exitPresentation}
-          className="flex h-7 cursor-pointer items-center gap-1.5 rounded-md border border-[#3a3a42] bg-[#2a2a30] px-2.5 text-[11.5px] font-medium text-[#e4e4e7] transition-colors hover:border-[#4c4c56] hover:bg-[#34343c] hover:text-white"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" />
-          <span>Volver al editor</span>
-        </button>
+      <header className="relative z-40 flex h-12 w-full shrink-0 items-center justify-between border-b border-[#34343c] bg-[#1f1f24]/95 px-3.5 backdrop-blur-md">
+        {/* Left: Return cleanly to Studio Editor + Mode Title */}
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={exitPresentation}
+            className="flex h-8 cursor-pointer items-center gap-1.5 rounded-lg border border-[#3a3a44] bg-[#2a2a31] px-3 text-[12px] font-medium text-[#e4e4e7] transition-colors hover:border-[#4e4e5a] hover:bg-[#34343e] hover:text-white"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            <span>Volver al editor</span>
+          </button>
+
+          <span className="hidden sm:inline-flex items-center gap-1.5 rounded-md border border-[#34343e] bg-[#26262c] px-2.5 py-1 text-[11.5px] font-medium text-[#d4d4dc]">
+            <Sparkles className="h-3 w-3 text-[#a1a1aa]" />
+            <span>Render en vivo</span>
+          </span>
+        </div>
 
         {/* Center: Compact Photographic Aspect Ratio Selector */}
         <div
@@ -199,7 +206,7 @@ export function PresentationTopBar() {
                 role="radio"
                 aria-checked={active}
                 onClick={() => setPresentationAspect(opt.id)}
-                className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
+                className={`cursor-pointer rounded-full px-3 py-1 text-[11.5px] font-medium transition-colors ${
                   active
                     ? 'bg-[#35353e] text-white shadow-xs'
                     : 'text-[#8e8e98] hover:text-[#e4e4e7]'
@@ -212,16 +219,16 @@ export function PresentationTopBar() {
         </div>
 
         {/* Right: 1-Click PNG + Prompt IA · Export Foto PNG Popover · Account */}
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-2">
           {/* Ultra-fast 1-Click Workflow: Download PNG + Copy Live AI Prompt */}
           <button
             type="button"
             onClick={() => void executeExport(true)}
             disabled={exportStatus === 'capturing'}
             title="Descarga el PNG HD en el encuadre actual y copia el Prompt IA profesional al portapapeles"
-            className="hidden md:flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-[#0d99ff]/45 bg-[#0d99ff]/14 px-2.5 text-[11px] font-semibold text-[#7cc8ff] transition-colors hover:border-[#0d99ff]/80 hover:bg-[#0d99ff]/24 hover:text-white disabled:opacity-60"
+            className="hidden md:flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg border border-[#3f3f4a] bg-[#2a2a32] px-3 text-[12px] font-medium text-[#e4e4e7] transition-colors hover:border-[#52525b] hover:bg-[#34343e] hover:text-white disabled:opacity-60"
           >
-            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#38bdf8]" />
+            <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#a1a1aa]" />
             <span>PNG + Prompt IA</span>
           </button>
 
@@ -231,7 +238,7 @@ export function PresentationTopBar() {
               type="button"
               onClick={() => setPopoverOpen((v) => !v)}
               aria-expanded={popoverOpen}
-              className={`flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[11.5px] font-semibold transition-colors ${
+              className={`flex h-8 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-lg px-3.5 text-[12px] font-semibold transition-colors ${
                 popoverOpen
                   ? 'bg-[#0088ee] text-white'
                   : 'bg-[#0d99ff] text-white hover:bg-[#0088ee]'

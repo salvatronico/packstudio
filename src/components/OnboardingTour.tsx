@@ -18,7 +18,7 @@ const TOUR_STEPS: TourStep[] = [
     placement: 'center',
     title: 'Bienvenida al Estudio',
     description:
-      'Arrastra para rotar el mockup en 360°, usa la rueda del mouse para hacer zoom y manipula tu packaging en tiempo real con iluminación fotográfica.',
+      'Arrastra para rotar el mockup en 360°, usa la rueda del mouse para hacer zoom y manipula tu packaging en tiempo real con iluminación de estudio.',
   },
   {
     id: 'left-panel',
@@ -35,7 +35,15 @@ const TOUR_STEPS: TourStep[] = [
     placement: 'top',
     title: 'Plegado 3D ↔ Troquel Plano',
     description:
-      'Alterna entre el packaging armado y el pliego desplegado, o desliza el control de plegado para revisar cada solapa y hendido paso a paso.',
+      'Alterna entre el packaging armado y el pliego desplegado, o desliza el control inferior para revisar cada solapa y hendido paso a paso.',
+  },
+  {
+    id: 'dieline-dock',
+    target: 'dieline-dock',
+    placement: 'top',
+    title: 'Descargar SVG y Subir Diseño',
+    description:
+      'Directo sobre el lienzo: descarga el troquel vectorial 1:1 en mm listo para Illustrator o Figma y sube tu diseño PNG, JPG o SVG al instante.',
   },
   {
     id: 'right-inspector',
@@ -44,32 +52,23 @@ const TOUR_STEPS: TourStep[] = [
     placement: 'left',
     title: 'Inspector de Propiedades',
     description:
-      'Ajusta dimensiones en milímetros (incluso arrastrando las letras W, H, D o T), cambia materiales, acabados y minimiza paneles para ampliar el lienzo.',
-  },
-  {
-    id: 'artwork-section',
-    target: 'artwork-section',
-    requiresPanel: 'right',
-    placement: 'left',
-    title: 'Aplica tu Diseño / Artwork',
-    description:
-      'Activa la guía de diseño en 3D, sube tu archivo PNG, JPG o SVG del troquel y alterna entre tinta Opaca o Directa sobre el cartón.',
+      'Ajusta dimensiones en milímetros (incluso arrastrando las letras W, H o D), activa la guía 3D de artwork, cambia el acabado y personaliza el fondo.',
   },
   {
     id: 'export-actions',
     target: 'export-actions',
     placement: 'bottom',
-    title: 'Descargar SVG y Exportar PNG HD',
+    title: 'Render en vivo y Exportar PNG',
     description:
-      'Descarga el troquel vectorial 1:1 en mm listo para Illustrator o Figma y captura renders PNG hasta 3x con fondo de estudio o transparente.',
+      'Entra a «Render en vivo» para fotografiar tu packaging en escenarios 360° con luz y objetos reales, o exporta PNG HD hasta 3x con fondo o transparente.',
   },
   {
     id: 'camera-bar',
     target: 'camera-bar',
     placement: 'left',
-    title: 'Perspectivas, Cotas y Atajos',
+    title: 'Perspectivas, Rejilla y Cotas',
     description:
-      'Cambia rápido entre vistas de cámara, activa la rejilla y cotas en mm, o consulta atajos clave (Espacio, G, R, 1–5 y \\).',
+      'Cambia rápido de cámara, activa o desactiva la rejilla de referencia y las cotas en el suelo (mm), o consulta atajos clave (Espacio, G, R, 1–5 y \\).',
   },
 ];
 
