@@ -59,8 +59,6 @@ export function computeGableBoxLayout(
   const hHandle = Math.max(18, H - hWall - hRoof);
 
   const roofSlant = Math.hypot(D / 2, hRoof);
-  const sideFlapLen = clamp(Math.min(W * 0.3, D * 0.42), 18, W * 0.42);
-  const sideFlapTap = clamp(D * 0.16, 8, 22);
 
   const cornerEarLen = clamp(Math.min(W * 0.22, hWall * 0.52), 16, 36);
   const cornerEarChamfer = clamp(hWall * 0.16, 4, 12);
@@ -322,51 +320,6 @@ export function computeGableBoxLayout(
       },
       artworkRole: 'flap',
     },
-    // Top dust / roof support flaps on left & right walls (fold 90° inward cleanly inside roof)
-    {
-      id: 'topSupportLeft',
-      label: 'Aleta Techo Der.',
-      rect: { x: 0, y: 0, w: sideFlapLen, h: D },
-      pivot2D: { x: -W / 2 - hWall, y: 0 },
-      contourLocal: [
-        { x: 0, y: -D / 2 + 2 },
-        { x: -sideFlapLen, y: -D / 2 + sideFlapTap },
-        { x: -sideFlapLen, y: D / 2 - sideFlapTap },
-        { x: 0, y: D / 2 - 2 },
-      ],
-      cutPolylinesLocal: [],
-      creaseLinesLocal: [],
-      guide: {
-        title: 'SOPORTE',
-        showArrow: false,
-        subtle: true,
-        fillHex: '#fef9c3',
-        accentHex: '#a16207',
-      },
-      artworkRole: 'flap',
-    },
-    {
-      id: 'topSupportRight',
-      label: 'Aleta Techo Izq.',
-      rect: { x: 0, y: 0, w: sideFlapLen, h: D },
-      pivot2D: { x: W / 2 + hWall, y: 0 },
-      contourLocal: [
-        { x: 0, y: -D / 2 + 2 },
-        { x: sideFlapLen, y: -D / 2 + sideFlapTap },
-        { x: sideFlapLen, y: D / 2 - sideFlapTap },
-        { x: 0, y: D / 2 - 2 },
-      ],
-      cutPolylinesLocal: [],
-      creaseLinesLocal: [],
-      guide: {
-        title: 'SOPORTE',
-        showArrow: false,
-        subtle: true,
-        fillHex: '#ecfdf5',
-        accentHex: '#047857',
-      },
-      artworkRole: 'flap',
-    },
     // --- BACK WALL -> ROOF BACK -> HANDLE BACK ---
     {
       id: 'backWall',
@@ -510,14 +463,9 @@ export function computeGableBoxLayout(
     },
   ];
 
-  // Omit internal hidden topSupportLeft/Right from flat SVG clutter; keep clean real flaps
-  const cleanPanels = panelList.filter(
-    (p) => p.id !== 'topSupportLeft' && p.id !== 'topSupportRight'
-  );
-
-  const boundingBox = normalizePanelsToOrigin(cleanPanels);
+  const boundingBox = normalizePanelsToOrigin(panelList);
   const panels: Record<string, DielinePanelSpec> = {};
-  for (const p of cleanPanels) panels[p.id] = p;
+  for (const p of panelList) panels[p.id] = p;
 
   // Massive empty top-right zone beside roofBack & handleBack (above rightBackFlap)
   const roofBackRight = panels.roofBack.rect.x + panels.roofBack.rect.w;
@@ -537,7 +485,7 @@ export function computeGableBoxLayout(
     boundingBox,
     infoRect,
     panels,
-    panelList: cleanPanels,
+    panelList,
   };
 }
 
