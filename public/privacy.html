@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Política de Privacidad — PackStudio</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f8f9fa;
+        --surface: #ffffff;
+        --text: #18181b;
+        --muted: #52525b;
+        --subtle: #71717a;
+        --border: rgba(24, 24, 27, 0.09);
+        --accent: #0d99ff;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        margin: 0;
+        min-height: 100vh;
+        background: var(--bg);
+        color: var(--text);
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        padding: 48px 20px 64px;
+      }
+
+      .container {
+        width: 100%;
+        max-width: 640px;
+      }
+
+      .brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        text-decoration: none;
+        color: var(--text);
+        margin-bottom: 32px;
+      }
+
+      .brand span {
+        font-size: 18px;
+        font-weight: 600;
+        letter-spacing: -0.025em;
+      }
+
+      .card {
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        padding: 36px 32px;
+        box-shadow: 0 8px 30px rgba(0, 0, 0, 0.035);
+      }
+
+      h1 {
+        margin: 0 0 8px;
+        font-size: 24px;
+        font-weight: 600;
+        letter-spacing: -0.03em;
+      }
+
+      .updated {
+        margin: 0 0 28px;
+        font-size: 13px;
+        color: var(--subtle);
+      }
+
+      h2 {
+        margin: 24px 0 8px;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: -0.015em;
+      }
+
+      p {
+        margin: 0 0 12px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      ul {
+        margin: 8px 0 16px;
+        padding-left: 18px;
+        font-size: 14px;
+        color: var(--muted);
+      }
+
+      li {
+        margin-bottom: 6px;
+      }
+
+      .actions {
+        margin-top: 32px;
+        padding-top: 24px;
+        border-top: 1px solid var(--border);
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+
+      .btn-back {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        height: 40px;
+        padding: 0 20px;
+        border-radius: 9999px;
+        background: #18181b;
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 500;
+        text-decoration: none;
+        transition: background-color 0.2s ease, transform 0.15s ease;
+      }
+
+      .btn-back:hover {
+        background: #27272a;
+      }
+
+      .btn-back:active {
+        transform: scale(0.98);
+      }
+
+      .note {
+        font-size: 12px;
+        color: var(--subtle);
+      }
+
+      @media (max-width: 520px) {
+        .card {
+          padding: 28px 22px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="container">
+      <a href="./" class="brand" aria-label="Volver a PackStudio">
+        <svg viewBox="0 0 28 28" width="22" height="22" fill="none" aria-hidden="true">
+          <polygon
+            points="14,3.5 23.5,8.7 14,13.9 4.5,8.7"
+            fill="currentColor"
+            fill-opacity="0.08"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+          <polygon
+            points="4.5,8.7 14,13.9 14,24.5 4.5,19.3"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+          <polygon
+            points="23.5,8.7 14,13.9 14,24.5 23.5,19.3"
+            stroke="currentColor"
+            stroke-width="1.6"
+            stroke-linejoin="round"
+          />
+        </svg>
+        <span>PackStudio</span>
+      </a>
+
+      <article class="card">
+        <h1>Política de Privacidad</h1>
+        <p class="updated">Última actualización: diciembre de 2026</p>
+
+        <p>
+          En <strong>PackStudio</strong> valoramos tu privacidad y mantenemos el
+          uso de datos al mínimo estrictamente necesario para ofrecerte la
+          sincronización en la nube de tus diseños y configuraciones.
+        </p>
+
+        <h2>1. Qué datos recopilamos</h2>
+        <p>
+          Puedes usar PackStudio como invitado sin crear una cuenta (en ese caso,
+          tus presets se guardan únicamente en el almacenamiento local de tu
+          navegador). Si decides iniciar sesión con <strong>Google</strong>, solo
+          almacenamos:
+        </p>
+        <ul>
+          <li>
+            <strong>Nombre y correo electrónico</strong> (y tu foto de perfil de
+            Google para mostrar tu avatar en la interfaz).
+          </li>
+          <li>
+            <strong>Tus presets de packaging y preferencias del estudio</strong>
+            (dimensiones, formato, material, acabado, color de fondo y estado de
+            guías).
+          </li>
+        </ul>
+
+        <h2>2. Dónde se almacenan y cómo los usamos</h2>
+        <p>
+          Esta información se guarda de forma segura en
+          <strong>Supabase</strong> únicamente para autenticar tu sesión y
+          permitirte acceder a tus troqueles y preferencias desde cualquier
+          dispositivo. Tus archivos de diseño (PNG, JPG o SVG) cargados sobre el
+          mockup 3D se procesan localmente en tu navegador.
+        </p>
+
+        <h2>3. No vendemos ni compartimos tus datos</h2>
+        <p>
+          PackStudio <strong>no vende, alquila ni comparte</strong> tus datos
+          personales con terceros ni con redes publicitarias.
+        </p>
+
+        <h2>4. Control sobre tu cuenta</h2>
+        <p>
+          Puedes cerrar sesión o eliminar cualquiera de tus presets guardados en
+          cualquier momento directamente desde la aplicación.
+        </p>
+
+        <div class="actions">
+          <a href="./" class="btn-back">← Volver a PackStudio</a>
+          <span class="note">PackStudio · 3D Parametric Packaging Studio</span>
+        </div>
+      </article>
+    </main>
+  </body>
+</html>
