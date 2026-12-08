@@ -47,7 +47,9 @@ export type PresentationLightingId =
   | 'morning'
   | 'studio-dramatic';
 export type PresentationAspectRatio = 'free' | '16:9' | '4:5' | '1:1' | '9:16';
-export type PresentationPanelTab = 'scene' | 'props' | 'lighting';
+export type PresentationPanelTab = 'scene' | 'props' | 'lighting' | 'prompt';
+export type PromptLanguage = 'en' | 'es';
+export type PromptStyle = 'commercial' | 'editorial' | 'raw';
 
 export interface UploadedTexture {
   url: string;
@@ -450,6 +452,9 @@ interface PackagingState {
   presentationAspect: PresentationAspectRatio;
   presentationPanelTab: PresentationPanelTab;
   presentationPanelCollapsed: boolean;
+  promptLanguage: PromptLanguage;
+  promptStyle: PromptStyle;
+  promptStrictFidelity: boolean;
   prePresentationFoldState: { foldProgress: number; viewMode: ViewMode } | null;
 
   // Actions
@@ -475,6 +480,9 @@ interface PackagingState {
   setPresentationAspect: (aspect: PresentationAspectRatio) => void;
   setPresentationPanelTab: (tab: PresentationPanelTab) => void;
   setPresentationPanelCollapsed: (collapsed: boolean) => void;
+  setPromptLanguage: (lang: PromptLanguage) => void;
+  setPromptStyle: (style: PromptStyle) => void;
+  setPromptStrictFidelity: (strict: boolean) => void;
   setFormat: (formatId: PackagingFormatId) => void;
   setDimension: (key: keyof PackagingDimensions, value: number) => void;
   setDimensions: (dims: Partial<PackagingDimensions>, autoFrame?: boolean) => void;
@@ -565,6 +573,9 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
   presentationAspect: 'free',
   presentationPanelTab: 'scene',
   presentationPanelCollapsed: false,
+  promptLanguage: 'en',
+  promptStyle: 'commercial',
+  promptStrictFidelity: true,
   prePresentationFoldState: null,
 
   enterStudio: () => {
@@ -706,6 +717,10 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
   setPresentationPanelTab: (presentationPanelTab) => set({ presentationPanelTab }),
   setPresentationPanelCollapsed: (presentationPanelCollapsed) =>
     set({ presentationPanelCollapsed }),
+  setPromptLanguage: (promptLanguage) => set({ promptLanguage }),
+  setPromptStyle: (promptStyle) => set({ promptStyle }),
+  setPromptStrictFidelity: (promptStrictFidelity) =>
+    set({ promptStrictFidelity }),
 
   setFormat: (formatId) => {
     const fmt = getPackagingFormat(formatId);

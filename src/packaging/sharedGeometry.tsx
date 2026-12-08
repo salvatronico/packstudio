@@ -442,10 +442,22 @@ export function updateDielineGuideLineOpacity(
   cutLineMaterial: THREE.LineBasicMaterial,
   creaseLineMaterial: THREE.LineDashedMaterial
 ) {
+  if (
+    cutLineMaterial.userData?.suppressInPresentation ||
+    creaseLineMaterial.userData?.suppressInPresentation
+  ) {
+    cutLineMaterial.opacity = 0;
+    cutLineMaterial.visible = false;
+    creaseLineMaterial.opacity = 0;
+    creaseLineMaterial.visible = false;
+    return;
+  }
+
   const dielineEmphasis = 1 - THREE.MathUtils.smoothstep(foldProgress, 0.12, 0.92);
   creaseLineMaterial.opacity = dielineEmphasis * 0.9;
   creaseLineMaterial.visible = creaseLineMaterial.opacity > 0.015;
   cutLineMaterial.opacity = 0.07 + dielineEmphasis * 0.72;
+  cutLineMaterial.visible = true;
 }
 
 export function ArticulatedPanel({

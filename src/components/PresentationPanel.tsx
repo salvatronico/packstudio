@@ -1,3 +1,4 @@
+import { useEffect, useMemo, useState } from 'react';
 import {
   Aperture,
   Box,
@@ -5,6 +6,7 @@ import {
   Check,
   Coffee,
   Copy,
+  FileText,
   FlaskConical,
   Image as ImageIcon,
   Landmark,
@@ -13,7 +15,9 @@ import {
   Mountain,
   PanelRightClose,
   PanelRightOpen,
+  RotateCcw,
   Shapes,
+  ShieldCheck,
   Sparkles,
   Sun,
   Sunrise,
@@ -27,7 +31,12 @@ import {
   type PresentationPropId,
   type PresentationPropsLayout,
   type PresentationSurfaceId,
+  type PromptStyle,
 } from '../store/usePackagingStore';
+import {
+  buildPhotoPrompt,
+  copyTextToClipboard,
+} from '../utils/buildPhotoPrompt';
 
 const HDRI_CARDS: Array<{
   id: PresentationHdriPreset;
@@ -212,7 +221,19 @@ const LIGHTING_CARDS: Array<{
   },
 ];
 
+const PROMPT_STYLES: Array<{ id: PromptStyle; label: string }> = [
+  { id: 'commercial', label: 'Comercial' },
+  { id: 'editorial', label: 'Editorial' },
+  { id: 'raw', label: 'Raw Natural' },
+];
+
 export function PresentationPanel() {
+  const formatId = usePackagingStore((s) => s.formatId);
+  const dimensions = usePackagingStore((s) => s.dimensions);
+  const material = usePackagingStore((s) => s.material);
+  const finish = usePackagingStore((s) => s.finish);
+  const inkMode = usePackagingStore((s) => s.inkMode);
+  const uploadedTexture = usePackagingStore((s) => s.uploadedTexture);
   const presentationHdri = usePackagingStore((s) => s.presentationHdri);
   const presentationSurface = usePackagingStore((s) => s.presentationSurface);
   const presentationBokeh = usePackagingStore((s) => s.presentationBokeh);
@@ -241,10 +262,14 @@ export function PresentationPanel() {
   const presentationPropsSpacing = usePackagingStore(
     (s) => s.presentationPropsSpacing
   );
+  const presentationAspect = usePackagingStore((s) => s.presentationAspect);
   const presentationPanelTab = usePackagingStore((s) => s.presentationPanelTab);
   const presentationPanelCollapsed = usePackagingStore(
     (s) => s.presentationPanelCollapsed
   );
+  const promptLanguage = usePackagingStore((s) => s.promptLanguage);
+  const promptStyle = usePackagingStore((s) => s.promptStyle);
+  const promptStrictFidelity = usePackagingStore((s) => s.promptStrictFidelity);
 
   const setPresentationHdri = usePackagingStore((s) => s.setPresentationHdri);
   const setPresentationSurface = usePackagingStore(
@@ -290,6 +315,85 @@ export function PresentationPanel() {
   const setPresentationPanelCollapsed = usePackagingStore(
     (s) => s.setPresentationPanelCollapsed
   );
+  const setPromptLanguage = usePackagingStore((s) => s.setPromptLanguage);
+  const setPromptStyle = usePackagingStore((s) => s.setPromptStyle);
+  const setPromptStrictFidelity = usePackagingStore(
+    (s) => s.setPromptStrictFidelity
+  );
+
+  const liveGeneratedPrompt = useMemo(
+    () =>
+      buildPhotoPrompt({
+        formatId,
+        dimensions,
+        material,
+        finish,
+        inkMode,
+        hasArtwork: Boolean(uploadedTexture),
+        hdri: presentationHdri,
+        surface: presentationSurface,
+        bokeh: presentationBokeh,
+        envRotation: presentationEnvRotation,
+        bgIntensity: presentationBgIntensity,
+        exposure: presentationExposure,
+        focalLength: presentationFocalLength,
+        lighting: presentationLighting,
+        sunAngle: presentationSunAngle,
+        lightIntensity: presentationLightIntensity,
+        envShadows: presentationEnvShadows,
+        props: presentationProps,
+        propsLayout: presentationPropsLayout,
+        propsSpacing: presentationPropsSpacing,
+        aspect: presentationAspect,
+        language: promptLanguage,
+        style: promptStyle,
+        strictFidelity: promptStrictFidelity,
+      }),
+    [
+      formatId,
+      dimensions,
+      material,
+      finish,
+      inkMode,
+      uploadedTexture,
+      presentationHdri,
+      presentationSurface,
+      presentationBokeh,
+      presentationEnvRotation,
+      presentationBgIntensity,
+      presentationExposure,
+      presentationFocalLength,
+      presentationLighting,
+      presentationSunAngle,
+      presentationLightIntensity,
+      presentationEnvShadows,
+      presentationProps,
+      presentationPropsLayout,
+      presentationPropsSpacing,
+      presentationAspect,
+      promptLanguage,
+      promptStyle,
+      promptStrictFidelity,
+    ]
+  );
+
+  const [promptDraft, setPromptDraft] = useState(liveGeneratedPrompt);
+  const [isPromptManuallyEdited, setIsPromptManuallyEdited] = useState(false);
+  const [copiedFeedback, setCopiedFeedback] = useState(false);
+
+  // Auto-sync live prompt whenever any scene, lighting, lens, prop, or prompt setting changes
+  useEffect(() => {
+    setPromptDraft(liveGeneratedPrompt);
+    setIsPromptManuallyEdited(false);
+  }, [liveGeneratedPrompt]);
+
+  const handleCopyPrompt = async () => {
+    const ok = await copyTextToClipboard(promptDraft);
+    if (ok) {
+      setCopiedFeedback(true);
+      window.setTimeout(() => setCopiedFeedback(false), 2000);
+    }
+  };
 
   const activePropsCount = Object.values(presentationProps).filter(Boolean).length;
 
@@ -362,17 +466,33 @@ export function PresentationPanel() {
           >
             <Aperture className="h-4 w-4" />
           </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setPresentationPanelTab('prompt');
+              setPresentationPanelCollapsed(false);
+            }}
+            title="Prompt IA de Fotoproducto"
+            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors ${
+              presentationPanelTab === 'prompt'
+                ? 'bg-[#0d99ff]/15 text-[#0d99ff]'
+                : 'text-[#9a9aa4] hover:bg-[#323238] hover:text-white'
+            }`}
+          >
+            <FileText className="h-4 w-4" />
+          </button>
         </div>
       ) : (
         <div className="flex h-full w-[290px] flex-col">
-          {/* Header with Collapse + 3 Clean Figma Tabs */}
-          <div className="flex h-10 shrink-0 items-center gap-0.5 border-b border-[#383840] pl-1.5 pr-1.5">
+          {/* Header with Collapse + 4 Clean Figma Tabs */}
+          <div className="flex h-10 shrink-0 items-center gap-0.5 border-b border-[#383840] pl-1 pr-1.5">
             <button
               type="button"
               onClick={() => setPresentationPanelCollapsed(true)}
               title="Minimizar panel (\\)"
               aria-label="Minimizar panel de presentación"
-              className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#8a8a94] transition-colors hover:bg-[#323238] hover:text-white"
+              className="flex h-7 w-6 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#8a8a94] transition-colors hover:bg-[#323238] hover:text-white"
             >
               <PanelRightClose className="h-3.5 w-3.5" />
             </button>
@@ -380,50 +500,70 @@ export function PresentationPanel() {
             <button
               type="button"
               onClick={() => setPresentationPanelTab('scene')}
-              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center gap-1 text-[10.5px] font-medium transition-colors ${
+              title="Escenario 360° y Superficies"
+              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center text-[10px] font-medium transition-colors ${
                 presentationPanelTab === 'scene'
                   ? 'text-white'
                   : 'text-[#8e8e98] hover:text-[#d4d4dc]'
               }`}
             >
-              <span>Escenario</span>
+              <span>Escena</span>
               {presentationPanelTab === 'scene' && (
-                <span className="absolute bottom-0 left-1.5 right-1.5 h-[2px] rounded-t bg-[#0d99ff]" />
+                <span className="absolute bottom-0 left-1 right-1 h-[2px] rounded-t bg-[#0d99ff]" />
               )}
             </button>
 
             <button
               type="button"
               onClick={() => setPresentationPanelTab('props')}
-              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center gap-1 text-[10.5px] font-medium transition-colors ${
+              title="Objetos 3D Decorativos"
+              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center gap-0.5 text-[10px] font-medium transition-colors ${
                 presentationPanelTab === 'props'
                   ? 'text-white'
                   : 'text-[#8e8e98] hover:text-[#d4d4dc]'
               }`}
             >
-              <span>Objetos 3D</span>
+              <span>Objetos</span>
               {activePropsCount > 0 && (
-                <span className="rounded-full bg-[#0d99ff]/20 px-1.5 text-[9px] font-semibold text-[#66c0ff] tabular-nums">
+                <span className="rounded-full bg-[#0d99ff]/20 px-1 text-[8.5px] font-semibold text-[#66c0ff] tabular-nums">
                   {activePropsCount}
                 </span>
               )}
               {presentationPanelTab === 'props' && (
-                <span className="absolute bottom-0 left-1.5 right-1.5 h-[2px] rounded-t bg-[#0d99ff]" />
+                <span className="absolute bottom-0 left-1 right-1 h-[2px] rounded-t bg-[#0d99ff]" />
               )}
             </button>
 
             <button
               type="button"
               onClick={() => setPresentationPanelTab('lighting')}
-              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center gap-1 text-[10.5px] font-medium transition-colors ${
+              title="Luz, Bokeh y Lente DSLR"
+              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center text-[10px] font-medium transition-colors ${
                 presentationPanelTab === 'lighting'
                   ? 'text-white'
                   : 'text-[#8e8e98] hover:text-[#d4d4dc]'
               }`}
             >
-              <span>Luz y Lente</span>
+              <span>Luz</span>
               {presentationPanelTab === 'lighting' && (
-                <span className="absolute bottom-0 left-1.5 right-1.5 h-[2px] rounded-t bg-[#0d99ff]" />
+                <span className="absolute bottom-0 left-1 right-1 h-[2px] rounded-t bg-[#0d99ff]" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPresentationPanelTab('prompt')}
+              title="Generador Dinámico de Prompt IA"
+              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center gap-0.5 whitespace-nowrap text-[10px] font-medium transition-colors ${
+                presentationPanelTab === 'prompt'
+                  ? 'text-white'
+                  : 'text-[#8e8e98] hover:text-[#d4d4dc]'
+              }`}
+            >
+              <Sparkles className="h-2.5 w-2.5 shrink-0 text-[#38bdf8]" />
+              <span>Prompt IA</span>
+              {presentationPanelTab === 'prompt' && (
+                <span className="absolute bottom-0 left-1 right-1 h-[2px] rounded-t bg-[#0d99ff]" />
               )}
             </button>
           </div>
@@ -906,6 +1046,176 @@ export function PresentationPanel() {
                     </span>
                   </button>
                 </section>
+              </div>
+            )}
+
+            {presentationPanelTab === 'prompt' && (
+              <div className="space-y-3 p-3">
+                {/* Language Selector */}
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <span className="text-[10.5px] font-semibold text-[#ececef]">
+                      Idioma del prompt
+                    </span>
+                    <span className="text-[9.5px] text-[#7c7c88]">
+                      En vivo
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-2 gap-1 rounded-md border border-[#36363e] bg-[#1a1a1e] p-0.5">
+                    <button
+                      type="button"
+                      onClick={() => setPromptLanguage('en')}
+                      className={`h-6 cursor-pointer rounded-[4px] text-[10px] font-medium transition-colors ${
+                        promptLanguage === 'en'
+                          ? 'bg-[#35353e] text-white shadow-xs'
+                          : 'text-[#8e8e98] hover:text-[#dcdce2]'
+                      }`}
+                    >
+                      English (Recomendado)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setPromptLanguage('es')}
+                      className={`h-6 cursor-pointer rounded-[4px] text-[10px] font-medium transition-colors ${
+                        promptLanguage === 'es'
+                          ? 'bg-[#35353e] text-white shadow-xs'
+                          : 'text-[#8e8e98] hover:text-[#dcdce2]'
+                      }`}
+                    >
+                      Español
+                    </button>
+                  </div>
+                </div>
+
+                {/* Photographic Style Selector */}
+                <div>
+                  <span className="mb-1.5 block text-[10.5px] font-semibold text-[#ececef]">
+                    Dirección fotográfica
+                  </span>
+                  <div className="grid grid-cols-3 gap-1 rounded-md border border-[#36363e] bg-[#1a1a1e] p-0.5">
+                    {PROMPT_STYLES.map((st) => {
+                      const active = promptStyle === st.id;
+                      return (
+                        <button
+                          key={st.id}
+                          type="button"
+                          onClick={() => setPromptStyle(st.id)}
+                          className={`h-6 cursor-pointer rounded-[4px] text-[10px] font-medium transition-colors ${
+                            active
+                              ? 'bg-[#35353e] text-white shadow-xs'
+                              : 'text-[#8e8e98] hover:text-[#dcdce2]'
+                          }`}
+                        >
+                          {st.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Strict Anti-Artifact & Edge Fidelity Toggle */}
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={promptStrictFidelity}
+                  onClick={() =>
+                    setPromptStrictFidelity(!promptStrictFidelity)
+                  }
+                  className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                    promptStrictFidelity
+                      ? 'border-[#0d99ff]/60 bg-[#0d99ff]/10'
+                      : 'border-[#35353d] bg-[#1e1e22] hover:border-[#4b4b55]'
+                  }`}
+                >
+                  <span className="flex min-w-0 items-center gap-1.5 text-[10.5px] font-medium leading-tight text-[#e0e0e6]">
+                    <ShieldCheck
+                      className={`h-3.5 w-3.5 shrink-0 ${
+                        promptStrictFidelity
+                          ? 'text-[#0d99ff]'
+                          : 'text-[#84848e]'
+                      }`}
+                    />
+                    <span>Reglas estrictas anti-artefactos y bordes</span>
+                  </span>
+                  <span
+                    className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                      promptStrictFidelity ? 'bg-[#0d99ff]' : 'bg-[#3d3d44]'
+                    }`}
+                  >
+                    <span
+                      className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                        promptStrictFidelity ? 'translate-x-3.5' : 'translate-x-0.5'
+                      }`}
+                    />
+                  </span>
+                </button>
+
+                {/* Live Editable Prompt Preview */}
+                <div>
+                  <div className="mb-1.5 flex items-center justify-between">
+                    <label
+                      htmlFor="live-photo-prompt-textarea"
+                      className="text-[10.5px] font-semibold text-[#ececef]"
+                    >
+                      Prompt fotográfico generado
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPromptDraft(liveGeneratedPrompt);
+                        setIsPromptManuallyEdited(false);
+                      }}
+                      title="Regenerar desde la escena 3D actual"
+                      className={`flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium transition-colors ${
+                        isPromptManuallyEdited
+                          ? 'bg-[#0d99ff]/15 text-[#66c0ff] hover:bg-[#0d99ff]/25'
+                          : 'text-[#8e8e98] hover:bg-[#32323a] hover:text-white'
+                      }`}
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      <span>Regenerar</span>
+                    </button>
+                  </div>
+
+                  <textarea
+                    id="live-photo-prompt-textarea"
+                    rows={12}
+                    value={promptDraft}
+                    onChange={(e) => {
+                      setPromptDraft(e.target.value);
+                      setIsPromptManuallyEdited(true);
+                    }}
+                    spellCheck={false}
+                    className="panel-scroll w-full resize-none rounded-lg border border-[#383842] bg-[#17171b] p-2.5 font-mono text-[10px] leading-relaxed text-[#dcdce4] outline-none focus:border-[#0d99ff]"
+                  />
+                </div>
+
+                {/* Primary Copy Pro Prompt Button */}
+                <button
+                  type="button"
+                  onClick={handleCopyPrompt}
+                  className={`flex h-9 w-full cursor-pointer items-center justify-center gap-1.5 rounded-lg text-[11.5px] font-semibold shadow-sm transition-colors ${
+                    copiedFeedback
+                      ? 'bg-emerald-600 text-white'
+                      : 'bg-[#0d99ff] text-white hover:bg-[#0088ee]'
+                  }`}
+                >
+                  {copiedFeedback ? (
+                    <>
+                      <Check className="h-4 w-4" />
+                      <span>¡Prompt copiado!</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      <span>Copiar Prompt Pro</span>
+                    </>
+                  )}
+                </button>
+
+                <p className="text-[9.5px] leading-relaxed text-[#7c7c88]">
+                  Adjunta tu PNG exportado junto con este prompt en Gemini, Adobe Firefly, ChatGPT, Flux o Magnific para lograr fotorrealismo exacto.
+                </p>
               </div>
             )}
           </div>

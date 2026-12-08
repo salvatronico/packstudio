@@ -19,6 +19,7 @@ import {
  * and delegates hinged 3D geometry strictly to the active registered PackagingFormat.Component.
  */
 export function PackagingRenderer({ isLightBg }: { isLightBg: boolean }) {
+  const appScreen = usePackagingStore((s) => s.appScreen);
   const formatId = usePackagingStore((s) => s.formatId);
   const dimensions = usePackagingStore((s) => s.dimensions);
   const material = usePackagingStore((s) => s.material);
@@ -161,6 +162,8 @@ export function PackagingRenderer({ isLightBg }: { isLightBg: boolean }) {
     return () => boardMaterials.forEach((m) => m.dispose());
   }, [boardMaterials]);
 
+  const isPresentation = appScreen === 'presentation';
+
   const { cutLineMaterial, creaseLineMaterial } = useMemo(() => {
     const cutColor =
       material === 'black-cardboard'
@@ -171,19 +174,25 @@ export function PackagingRenderer({ isLightBg }: { isLightBg: boolean }) {
     const cut = new THREE.LineBasicMaterial({
       color: cutColor,
       transparent: true,
-      opacity: 0.65,
+      opacity: isPresentation ? 0 : 0.65,
+      visible: !isPresentation,
       depthWrite: false,
     });
+    cut.userData.suppressInPresentation = isPresentation;
+
     const crease = new THREE.LineDashedMaterial({
       color: '#0d99ff',
       dashSize: 0.045,
       gapSize: 0.032,
       transparent: true,
-      opacity: 0.85,
+      opacity: isPresentation ? 0 : 0.85,
+      visible: !isPresentation,
       depthWrite: false,
     });
+    crease.userData.suppressInPresentation = isPresentation;
+
     return { cutLineMaterial: cut, creaseLineMaterial: crease };
-  }, [material, isLightBg]);
+  }, [material, isLightBg, isPresentation]);
 
   useEffect(() => {
     return () => {
