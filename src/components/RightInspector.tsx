@@ -213,6 +213,7 @@ export function RightInspector() {
               shortKey="H"
               value={dimensions.height}
               range={activeFormat.dimensionLimits.height}
+              isDecimal={activeFormat.dimensionLimits.height.step < 1}
               onChange={(v) => setDimension('height', v)}
             />
             <ScrubNumberInput

@@ -159,8 +159,8 @@ export function TopBar() {
         </div>
 
         {/* Subtle Fold Progress Slider (0% - 100%) */}
-        <div className="hidden lg:flex items-center gap-2 rounded-md border border-[#323232] bg-[#1e1e1e]/80 px-2.5 py-1">
-          <span className="text-[11px] font-medium text-[#8a8a8a]">
+        <div className="hidden md:flex items-center gap-1.5 rounded-md border border-[#323232] bg-[#1e1e1e]/80 px-2 py-1">
+          <span className="hidden lg:inline text-[11px] font-medium text-[#8a8a8a]">
             Plegado
           </span>
           <input
@@ -171,9 +171,9 @@ export function TopBar() {
             value={foldPercent}
             aria-label="Porcentaje de plegado"
             onChange={(e) => setFoldProgress(Number(e.target.value) / 100)}
-            className="figma-slider w-20 xl:w-24"
+            className="figma-slider w-14 lg:w-20 xl:w-24"
           />
-          <span className="w-8 text-right text-[11px] font-medium text-[#d4d4d4] tabular-nums">
+          <span className="w-7 text-right text-[11px] font-medium text-[#d4d4d4] tabular-nums">
             {foldPercent}%
           </span>
         </div>

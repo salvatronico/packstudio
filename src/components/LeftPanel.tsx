@@ -637,6 +637,7 @@ export function LeftPanel() {
                   shortKey="H"
                   value={dimensions.height}
                   range={activeFormat.dimensionLimits.height}
+                  isDecimal={activeFormat.dimensionLimits.height.step < 1}
                   onChange={(v) => setDimension('height', v)}
                 />
                 <ScrubNumberInput
@@ -717,9 +718,9 @@ export function LeftPanel() {
               </button>
 
               {savedToast && (
-                <div className="mt-2 flex items-center gap-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/12 px-2 py-1.5 text-[10px] font-medium text-emerald-300">
-                  <Check className="h-3.5 w-3.5 shrink-0" />
-                  <span className="truncate">{savedToast}</span>
+                <div className="mt-2 flex items-start gap-1.5 rounded-md border border-emerald-500/35 bg-emerald-500/12 px-2 py-1.5 text-[10px] font-medium leading-snug text-emerald-300">
+                  <Check className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span>{savedToast}</span>
                 </div>
               )}
             </section>
