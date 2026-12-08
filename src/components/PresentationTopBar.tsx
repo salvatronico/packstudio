@@ -5,6 +5,7 @@ import {
   type PresentationAspectRatio,
 } from '../store/usePackagingStore';
 import { capturePresentationPhotoPng } from '../utils/studioCaptureBridge';
+import { usePresentationAiStore } from '../store/usePresentationAiStore';
 import { AccountMenu } from './AccountMenu';
 
 const ASPECT_OPTIONS: Array<{ id: PresentationAspectRatio; label: string }> = [
@@ -30,6 +31,27 @@ export function PresentationTopBar() {
 
   const handleExportPhoto = async () => {
     if (exportStatus === 'capturing') return;
+
+    // If the user is currently viewing a generated AI photo, download that exact AI photo
+    const aiState = usePresentationAiStore.getState();
+    const activeAiPhoto =
+      aiState.viewMode === 'ai'
+        ? aiState.history.find((h) => h.id === aiState.activePhotoId) ??
+          aiState.history[0]
+        : null;
+
+    if (activeAiPhoto) {
+      const link = document.createElement('a');
+      link.href = activeAiPhoto.imageDataUrl;
+      link.download = `packstudio-presentacion-ia-${formatId}.png`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      setExportStatus('done');
+      window.setTimeout(() => setExportStatus('idle'), 1400);
+      return;
+    }
+
     setExportStatus('capturing');
     try {
       await capturePresentationPhotoPng({

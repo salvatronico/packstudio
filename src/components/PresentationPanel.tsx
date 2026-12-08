@@ -1,9 +1,15 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
+  AlertCircle,
   Camera,
   Check,
-  Download,
+  ChevronDown,
+  ExternalLink,
+  Eye,
+  EyeOff,
+  KeyRound,
   Loader2,
+  LogIn,
   Moon,
   PanelRightClose,
   PanelRightOpen,
@@ -11,6 +17,7 @@ import {
   Sun,
   Sunrise,
   Sunset,
+  Trash2,
   Trees,
   Wand2,
 } from 'lucide-react';
@@ -19,10 +26,8 @@ import {
   type PresentationLightingId,
   type PresentationSceneId,
 } from '../store/usePackagingStore';
-import {
-  captureProductCutout,
-  type ProductCutoutResult,
-} from '../utils/studioCaptureBridge';
+import { useAuthStore } from '../store/useAuthStore';
+import { usePresentationAiStore } from '../store/usePresentationAiStore';
 
 const SCENE_CARDS: Array<{
   id: PresentationSceneId;
@@ -132,7 +137,6 @@ const LIGHTING_LABELS: Record<PresentationLightingId, string> = {
 };
 
 export function PresentationPanel() {
-  const formatId = usePackagingStore((s) => s.formatId);
   const presentationScene = usePackagingStore((s) => s.presentationScene);
   const presentationLighting = usePackagingStore((s) => s.presentationLighting);
   const presentationSunAngle = usePackagingStore((s) => s.presentationSunAngle);
@@ -172,35 +176,66 @@ export function PresentationPanel() {
     (s) => s.setPresentationAiPrompt
   );
 
-  const [capturingCutout, setCapturingCutout] = useState(false);
-  const [cutoutResult, setCutoutResult] = useState<ProductCutoutResult | null>(
-    null
-  );
+  const authUser = useAuthStore((s) => s.user);
+  const authProfile = useAuthStore((s) => s.profile);
+  const openAuthModal = useAuthStore((s) => s.openAuthModal);
 
-  const handleGenerateAiPreview = async () => {
-    if (capturingCutout) return;
-    setCapturingCutout(true);
-    try {
-      const res = await captureProductCutout({
-        scale: 2,
-        aspect: presentationAspect,
-      });
-      if (res) {
-        setCutoutResult(res);
-      }
-    } finally {
-      setCapturingCutout(false);
-    }
+  const userApiKey = usePresentationAiStore((s) => s.userApiKey);
+  const isGenerating = usePresentationAiStore((s) => s.isGenerating);
+  const aiError = usePresentationAiStore((s) => s.error);
+  const aiHistory = usePresentationAiStore((s) => s.history);
+  const activePhotoId = usePresentationAiStore((s) => s.activePhotoId);
+  const aiViewMode = usePresentationAiStore((s) => s.viewMode);
+  const setUserApiKey = usePresentationAiStore((s) => s.setUserApiKey);
+  const clearUserApiKey = usePresentationAiStore((s) => s.clearUserApiKey);
+  const generatePhoto = usePresentationAiStore((s) => s.generatePhoto);
+  const selectPhoto = usePresentationAiStore((s) => s.selectPhoto);
+  const setAiViewMode = usePresentationAiStore((s) => s.setViewMode);
+
+  const [apiKeyOpen, setApiKeyOpen] = useState(false);
+  const [apiKeyDraft, setApiKeyDraft] = useState(userApiKey);
+  const [showKey, setShowKey] = useState(false);
+  const [keySavedFeedback, setKeySavedFeedback] = useState(false);
+  const keyInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setApiKeyDraft(userApiKey);
+  }, [userApiKey]);
+
+  const aiCredits = authProfile?.aiCredits ?? 3;
+  const hasOwnKey = Boolean(userApiKey);
+  const isOutOfFreeCredits = Boolean(authUser) && !hasOwnKey && aiCredits <= 0;
+
+  const openApiKeyConfig = () => {
+    setApiKeyOpen(true);
+    window.setTimeout(() => keyInputRef.current?.focus(), 60);
   };
 
-  const handleDownloadCutout = () => {
-    if (!cutoutResult) return;
-    const link = document.createElement('a');
-    link.href = cutoutResult.dataUrl;
-    link.download = `packstudio-cutout-${formatId}-${presentationLighting}.png`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const handleSaveApiKey = () => {
+    const trimmed = apiKeyDraft.trim();
+    if (!trimmed) return;
+    setUserApiKey(trimmed);
+    setKeySavedFeedback(true);
+    window.setTimeout(() => {
+      setKeySavedFeedback(false);
+      setApiKeyOpen(false);
+    }, 900);
+  };
+
+  const handleGenerate = async () => {
+    if (!hasOwnKey && !authUser) {
+      openAuthModal();
+      return;
+    }
+    if (isOutOfFreeCredits) {
+      openApiKeyConfig();
+      return;
+    }
+    await generatePhoto({
+      scenePrompt: presentationAiPrompt,
+      lightingPreset: presentationLighting,
+      aspectRatio: presentationAspect,
+    });
   };
 
   const intensityPercent = Math.round(presentationLightIntensity * 100);
@@ -272,7 +307,10 @@ export function PresentationPanel() {
 
             <button
               type="button"
-              onClick={() => setPresentationPanelTab('scene3d')}
+              onClick={() => {
+                setPresentationPanelTab('scene3d');
+                if (aiViewMode === 'ai') setAiViewMode('3d');
+              }}
               className={`relative flex h-full flex-1 cursor-pointer items-center justify-center gap-1.5 text-[11px] font-medium transition-colors ${
                 presentationPanelTab === 'scene3d'
                   ? 'text-white'
@@ -416,7 +454,6 @@ export function PresentationPanel() {
                     </h2>
                   </div>
 
-                  {/* Sun Angle Slider (0 - 360°) */}
                   <div>
                     <div className="mb-1.5 flex items-center justify-between text-[10.5px]">
                       <span className="text-[#a1a1aa]">Ángulo del sol</span>
@@ -437,7 +474,6 @@ export function PresentationPanel() {
                     />
                   </div>
 
-                  {/* Light Intensity Slider */}
                   <div>
                     <div className="mb-1.5 flex items-center justify-between text-[10.5px]">
                       <span className="text-[#a1a1aa]">Intensidad de luz</span>
@@ -458,7 +494,6 @@ export function PresentationPanel() {
                     />
                   </div>
 
-                  {/* Environment Gobo Shadows Toggle */}
                   <button
                     type="button"
                     role="switch"
@@ -502,16 +537,98 @@ export function PresentationPanel() {
                 </section>
               </div>
             ) : (
-              /* Tab 2: Escenario IA (Ready for Supabase Edge Function AI Engine) */
+              /* Tab 2: Escenario IA (Hybrid Credits + BYOK Google AI Studio) */
               <div className="space-y-3 p-3">
+                {/* 1. Top Mode / Credits Status Chip */}
+                {hasOwnKey ? (
+                  <div className="flex items-start justify-between gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-2">
+                    <div className="flex min-w-0 items-start gap-1.5 text-[10.5px] leading-snug text-emerald-300">
+                      <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
+                      <div>
+                        <div className="font-semibold text-emerald-200">
+                          Usando tu API Key
+                        </div>
+                        <div className="text-[9.5px] text-emerald-300/85">
+                          Sin consumo de créditos
+                        </div>
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setApiKeyOpen((v) => !v)}
+                      className="shrink-0 cursor-pointer text-[10px] font-semibold text-emerald-200 underline-offset-2 hover:underline"
+                    >
+                      Configurar
+                    </button>
+                  </div>
+                ) : authUser ? (
+                  <div
+                    className={`rounded-lg border px-2.5 py-2 ${
+                      isOutOfFreeCredits
+                        ? 'border-amber-500/40 bg-amber-500/10'
+                        : 'border-[#0d99ff]/35 bg-[#0d99ff]/10'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span
+                        className={`inline-flex items-center gap-1.5 text-[11px] font-semibold tabular-nums ${
+                          isOutOfFreeCredits
+                            ? 'text-amber-200'
+                            : 'text-[#8ad0ff]'
+                        }`}
+                      >
+                        <Sparkles className="h-3.5 w-3.5" />
+                        <span>{aiCredits} / 3 créditos gratis</span>
+                      </span>
+                      {isOutOfFreeCredits && (
+                        <button
+                          type="button"
+                          onClick={openApiKeyConfig}
+                          className="cursor-pointer rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200 hover:bg-amber-500/30"
+                        >
+                          Usar API Key
+                        </button>
+                      )}
+                    </div>
+                    {isOutOfFreeCredits && (
+                      <p className="mt-1 text-[10px] leading-snug text-amber-200/85">
+                        Agotaste tus créditos gratuitos. Conecta tu propia API Key de Google AI Studio abajo para generar ilimitado.
+                      </p>
+                    )}
+                  </div>
+                ) : (
+                  <div className="rounded-lg border border-[#363640] bg-[#1c1c21] p-2.5">
+                    <p className="mb-2 text-[10.5px] font-medium text-[#d4d4dc]">
+                      Elige cómo generar con IA:
+                    </p>
+                    <div className="flex flex-col gap-1.5">
+                      <button
+                        type="button"
+                        onClick={openAuthModal}
+                        className="flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[#0d99ff] text-[11px] font-semibold text-white transition-colors hover:bg-[#0088ee]"
+                      >
+                        <LogIn className="h-3.5 w-3.5" />
+                        <span>Iniciar sesión (3 créditos gratis)</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={openApiKeyConfig}
+                        className="flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#3d3d46] bg-[#26262d] text-[11px] font-medium text-[#dcdce2] transition-colors hover:border-[#555562] hover:text-white"
+                      >
+                        <KeyRound className="h-3.5 w-3.5 text-[#38bdf8]" />
+                        <span>Usar mi propia API Key</span>
+                      </button>
+                    </div>
+                  </div>
+                )}
+
+                {/* 2. Curated AI Photoshoot Presets */}
                 <div>
                   <div className="mb-2 flex items-center justify-between">
                     <h2 className="text-[11px] font-semibold text-[#ececef]">
                       Escenarios sugeridos
                     </h2>
-                    <span className="rounded bg-[#0d99ff]/15 px-1.5 py-0.5 text-[9.5px] font-semibold text-[#5cb8ff]">
-                      IA Studio
-                    </span>
+                    <span className="text-[10px] text-[#7c7c86]">Gemini Image</span>
                   </div>
 
                   <div className="flex flex-col gap-1.5">
@@ -541,7 +658,7 @@ export function PresentationPanel() {
                   </div>
                 </div>
 
-                {/* Custom Editable AI Prompt */}
+                {/* 3. Custom Editable Prompt */}
                 <div>
                   <label
                     htmlFor="presentation-ai-prompt"
@@ -559,7 +676,7 @@ export function PresentationPanel() {
                   />
                 </div>
 
-                {/* Inherited Lighting + 3D Angle Indicator */}
+                {/* 4. Inherited Lighting + 3D Angle Indicator */}
                 <div className="rounded-lg border border-[#34343e] bg-[#1c1c20] px-2.5 py-2 text-[10.5px] text-[#a1a1aa]">
                   <div className="flex items-center gap-1.5 font-medium text-[#d8d8e0]">
                     <Sun className="h-3.5 w-3.5 text-[#0d99ff]" />
@@ -570,22 +687,21 @@ export function PresentationPanel() {
                     <strong className="text-[#d4d4dc]">
                       {LIGHTING_LABELS[presentationLighting]}
                     </strong>{' '}
-                    · Sol {Math.round(presentationSunAngle)}° · Perspectiva 3D en
-                    pantalla
+                    · Sol {Math.round(presentationSunAngle)}° · Ángulo 3D actual
                   </p>
                 </div>
 
-                {/* Primary CTA: Captures real pre-lit transparent product cutout */}
+                {/* 5. Primary CTA: Generate AI Photoshoot */}
                 <button
                   type="button"
-                  onClick={handleGenerateAiPreview}
-                  disabled={capturingCutout || !presentationAiPrompt.trim()}
+                  onClick={handleGenerate}
+                  disabled={isGenerating || !presentationAiPrompt.trim()}
                   className="flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0d99ff] text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-[#0088ee] disabled:cursor-not-allowed disabled:opacity-50"
                 >
-                  {capturingCutout ? (
+                  {isGenerating ? (
                     <>
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Capturando recorte 3D...</span>
+                      <span>Renderizando con IA...</span>
                     </>
                   ) : (
                     <>
@@ -595,50 +711,178 @@ export function PresentationPanel() {
                   )}
                 </button>
 
-                {/* Live Cutout Thumbnail Preview & Next-Step Notice */}
-                {cutoutResult && (
-                  <div className="rounded-xl border border-[#0d99ff]/35 bg-[#1b1c22] p-2.5">
-                    <div
-                      className="mb-2 flex h-36 w-full items-center justify-center overflow-hidden rounded-lg border border-[#32323c] p-2"
-                      style={{
-                        backgroundImage:
-                          'linear-gradient(45deg, #27272e 25%, transparent 25%), linear-gradient(-45deg, #27272e 25%, transparent 25%), linear-gradient(45deg, transparent 75%, #27272e 75%), linear-gradient(-45deg, transparent 75%, #27272e 75%)',
-                        backgroundSize: '14px 14px',
-                        backgroundPosition: '0 0, 0 7px, 7px -7px, -7px 0',
-                        backgroundColor: '#1d1d22',
-                      }}
-                    >
-                      <img
-                        src={cutoutResult.dataUrl}
-                        alt="Recorte 3D pre-iluminado listo para IA"
-                        className="max-h-full max-w-full object-contain"
-                      />
-                    </div>
-
-                    <p className="text-[10.5px] leading-relaxed text-[#b8c4d4]">
-                      <strong className="text-emerald-400">
-                        Captura 3D lista
-                      </strong>{' '}
-                      · En el siguiente paso conectamos el motor IA en Supabase
-                      Edge Function para renderizar este escenario.
-                    </p>
-
-                    <div className="mt-2 flex items-center justify-between gap-2">
-                      <span className="text-[9.5px] text-[#7c7c88] tabular-nums">
-                        {cutoutResult.width} × {cutoutResult.height} px · PNG
-                        alfa
-                      </span>
-                      <button
-                        type="button"
-                        onClick={handleDownloadCutout}
-                        className="flex h-6 cursor-pointer items-center gap-1 rounded border border-[#3a3a44] bg-[#282830] px-2 text-[10px] font-medium text-[#dcdce2] transition-colors hover:bg-[#34343e] hover:text-white"
-                      >
-                        <Download className="h-3 w-3" />
-                        <span>Descargar recorte</span>
-                      </button>
+                {/* Error Diagnostic Box */}
+                {aiError && (
+                  <div className="rounded-lg border border-red-500/35 bg-red-500/10 p-2.5 text-[10.5px] leading-snug text-red-200">
+                    <div className="flex items-start gap-1.5">
+                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />
+                      <div className="min-w-0 flex-1">
+                        <p>{aiError}</p>
+                        {!hasOwnKey && (
+                          <button
+                            type="button"
+                            onClick={openApiKeyConfig}
+                            className="mt-1.5 cursor-pointer font-semibold text-[#7cc8ff] underline-offset-2 hover:underline"
+                          >
+                            Conectar mi API Key de Google AI Studio →
+                          </button>
+                        )}
+                      </div>
                     </div>
                   </div>
                 )}
+
+                {/* Compact Session History inside Panel */}
+                {aiHistory.length > 0 && (
+                  <div className="rounded-lg border border-[#34343e] bg-[#1c1c21] p-2">
+                    <div className="mb-1.5 flex items-center justify-between text-[10px]">
+                      <span className="font-semibold text-[#c8c8d2]">
+                        Generadas en esta sesión ({aiHistory.length})
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setAiViewMode(aiViewMode === 'ai' ? '3d' : 'ai')
+                        }
+                        className="cursor-pointer font-medium text-[#5cb8ff] hover:underline"
+                      >
+                        {aiViewMode === 'ai' ? 'Ver 3D' : 'Ver Foto IA'}
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-4 gap-1.5">
+                      {aiHistory.slice(0, 8).map((item) => {
+                        const isSelected =
+                          aiViewMode === 'ai' && item.id === activePhotoId;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => selectPhoto(item.id)}
+                            className={`aspect-square cursor-pointer overflow-hidden rounded-md border transition-all ${
+                              isSelected
+                                ? 'border-[#0d99ff] ring-1 ring-[#0d99ff]'
+                                : 'border-[#383842] opacity-80 hover:opacity-100'
+                            }`}
+                          >
+                            <img
+                              src={item.imageDataUrl}
+                              alt="Variante IA"
+                              className="h-full w-full object-cover"
+                            />
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* 6. Compact BYOK Accordion: Mi API Key de Google AI Studio */}
+                <div className="rounded-lg border border-[#363640] bg-[#1c1c20]">
+                  <button
+                    type="button"
+                    onClick={() => setApiKeyOpen((v) => !v)}
+                    aria-expanded={apiKeyOpen}
+                    className="flex w-full cursor-pointer items-center justify-between px-2.5 py-2 text-left text-[11px] font-medium text-[#d4d4dc] transition-colors hover:text-white"
+                  >
+                    <span className="flex items-center gap-1.5">
+                      <KeyRound
+                        className={`h-3.5 w-3.5 ${
+                          hasOwnKey ? 'text-emerald-400' : 'text-[#8e8e98]'
+                        }`}
+                      />
+                      <span>Mi API Key de Google AI Studio</span>
+                    </span>
+                    <ChevronDown
+                      className={`h-3.5 w-3.5 text-[#848490] transition-transform duration-200 ${
+                        apiKeyOpen ? 'rotate-180' : ''
+                      }`}
+                    />
+                  </button>
+
+                  {apiKeyOpen && (
+                    <div className="space-y-2 border-t border-[#2e2e36] px-2.5 py-2.5">
+                      <div className="flex h-7 items-center gap-1 rounded-[5px] border border-[#3a3a44] bg-[#151518] px-2 focus-within:border-[#0d99ff]">
+                        <input
+                          ref={keyInputRef}
+                          type={showKey ? 'text' : 'password'}
+                          value={apiKeyDraft}
+                          onChange={(e) => setApiKeyDraft(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter') handleSaveApiKey();
+                          }}
+                          placeholder="AIzaSy..."
+                          spellCheck={false}
+                          autoComplete="off"
+                          className="w-full min-w-0 bg-transparent text-[11px] text-[#ececef] placeholder:text-[#666670] outline-none"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setShowKey((v) => !v)}
+                          title={showKey ? 'Ocultar clave' : 'Mostrar clave'}
+                          className="cursor-pointer text-[#7a7a86] hover:text-white"
+                        >
+                          {showKey ? (
+                            <EyeOff className="h-3.5 w-3.5" />
+                          ) : (
+                            <Eye className="h-3.5 w-3.5" />
+                          )}
+                        </button>
+                      </div>
+
+                      <div className="flex items-center gap-1.5">
+                        <button
+                          type="button"
+                          onClick={handleSaveApiKey}
+                          disabled={!apiKeyDraft.trim()}
+                          className={`flex h-7 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md text-[10.5px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
+                            keySavedFeedback
+                              ? 'bg-emerald-600 text-white'
+                              : 'bg-[#0d99ff] text-white hover:bg-[#0088ee]'
+                          }`}
+                        >
+                          {keySavedFeedback ? (
+                            <>
+                              <Check className="h-3 w-3" />
+                              <span>Guardada</span>
+                            </>
+                          ) : (
+                            <span>Guardar clave</span>
+                          )}
+                        </button>
+
+                        {hasOwnKey && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              clearUserApiKey();
+                              setApiKeyDraft('');
+                            }}
+                            title="Quitar API Key"
+                            className="flex h-7 cursor-pointer items-center gap-1 rounded-md border border-[#3c3c46] bg-[#25252c] px-2 text-[10.5px] font-medium text-[#b5b5be] transition-colors hover:border-red-500/40 hover:bg-red-500/15 hover:text-red-300"
+                          >
+                            <Trash2 className="h-3 w-3" />
+                            <span>Quitar</span>
+                          </button>
+                        )}
+                      </div>
+
+                      <a
+                        href="https://aistudio.google.com/apikey"
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 text-[10.5px] font-medium text-[#5cb8ff] hover:underline"
+                      >
+                        <span>Obtener clave en Google AI Studio</span>
+                        <ExternalLink className="h-3 w-3" />
+                      </a>
+
+                      <p className="text-[9.5px] leading-relaxed text-[#787882]">
+                        Se guarda únicamente en tu navegador; nunca se envía ni
+                        almacena en nuestra base de datos.
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
           </div>

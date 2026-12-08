@@ -24,6 +24,7 @@ export interface UserProfile {
   fullName: string;
   avatarUrl: string | null;
   plan: string;
+  aiCredits: number;
   preferences?: CloudUserPreferences;
 }
 
@@ -89,6 +90,7 @@ function buildFallbackProfile(user: User): UserProfile {
       (meta.picture as string | undefined) ||
       null,
     plan: 'Free',
+    aiCredits: 3,
   };
 }
 
@@ -218,6 +220,7 @@ interface AuthState {
   openAuthModal: () => void;
   closeAuthModal: () => void;
   dismissOAuthErrorBanner: () => void;
+  setAiCredits: (credits: number) => void;
   initAuth: () => void;
   retrySync: () => Promise<void>;
   signInWithGoogle: () => Promise<void>;
@@ -240,6 +243,12 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   openAuthModal: () => set({ authModalOpen: true, authError: null }),
   closeAuthModal: () => set({ authModalOpen: false, authError: null }),
   dismissOAuthErrorBanner: () => set({ oauthErrorBanner: null }),
+  setAiCredits: (credits) =>
+    set((s) => ({
+      profile: s.profile
+        ? { ...s.profile, aiCredits: Math.max(0, Math.floor(credits)) }
+        : s.profile,
+    })),
 
   retrySync: async () => {
     const currentUser = get().user;
@@ -317,7 +326,7 @@ export const useAuthStore = create<AuthState>((set, get) => ({
         const { data: profileRow, error: profileErr } = await supabase!
           .from('profiles')
           .select(
-            'id, email, full_name, avatar_url, plan, preferences, updated_at'
+            'id, email, full_name, avatar_url, plan, ai_credits, preferences, updated_at'
           )
           .eq('id', user.id)
           .maybeSingle();
@@ -359,6 +368,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
               (profileRow.avatar_url as string | undefined) ||
               fallbackProfile.avatarUrl,
             plan: (profileRow.plan as string | undefined) || 'Free',
+            aiCredits:
+              typeof profileRow.ai_credits === 'number'
+                ? profileRow.ai_credits
+                : 3,
             preferences:
               (profileRow.preferences as CloudUserPreferences | undefined) ??
               undefined,
