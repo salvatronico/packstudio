@@ -346,7 +346,7 @@ export function TopBar() {
         <button
           type="button"
           onClick={enterPresentation}
-          title="Abrir Modo Presentación fotográfica 3D e IA"
+          title="Abrir Modo Presentación fotográfica 3D"
           className="flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md border border-[#0d99ff]/45 bg-[#0d99ff]/14 px-2.5 text-[11px] font-semibold text-[#7cc8ff] transition-colors hover:border-[#0d99ff]/80 hover:bg-[#0d99ff]/24 hover:text-white"
         >
           <Sparkles className="h-3.5 w-3.5 shrink-0 text-[#38bdf8]" />

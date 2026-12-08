@@ -142,13 +142,7 @@ function StudioSoftboxEnvironment({ effectiveBg }: { effectiveBg: string }) {
  * Smoothly animates scene background & fog color between gallery-white Home (#f8f9fa)
  * and the user's selected studioBg without any visual jump.
  */
-function AnimatedAtmosphere({
-  targetBg,
-  disableFog,
-}: {
-  targetBg: string;
-  disableFog: boolean;
-}) {
+function AnimatedAtmosphere({ targetBg }: { targetBg: string }) {
   const { scene } = useThree();
   const currentColorRef = useRef(new THREE.Color(targetBg));
   const targetColorRef = useRef(new THREE.Color(targetBg));
@@ -159,8 +153,8 @@ function AnimatedAtmosphere({
 
   useEffect(() => {
     scene.background = currentColorRef.current;
-    scene.fog = disableFog ? null : new THREE.Fog(currentColorRef.current, 18, 46);
-  }, [scene, disableFog]);
+    scene.fog = new THREE.Fog(currentColorRef.current, 18, 46);
+  }, [scene]);
 
   useFrame((_, delta) => {
     const step = 1 - Math.exp(-6.5 * Math.min(delta, 0.05));
@@ -168,7 +162,7 @@ function AnimatedAtmosphere({
     if (scene.background instanceof THREE.Color) {
       scene.background.copy(currentColorRef.current);
     }
-    if (!disableFog && scene.fog instanceof THREE.Fog) {
+    if (scene.fog instanceof THREE.Fog) {
       scene.fog.color.copy(currentColorRef.current);
     }
   });
@@ -553,7 +547,11 @@ function CameraController() {
   const presentationPanelCollapsed = usePackagingStore(
     (s) => s.presentationPanelCollapsed
   );
-  const { camera, controls, size } = useThree();
+  const presentationFocalLength = usePackagingStore(
+    (s) => s.presentationFocalLength
+  );
+  const presentationExposure = usePackagingStore((s) => s.presentationExposure);
+  const { camera, controls, size, gl } = useThree();
 
   const targetPos = useRef<THREE.Vector3 | null>(null);
   const targetLook = useRef<THREE.Vector3 | null>(null);
@@ -597,8 +595,10 @@ function CameraController() {
     const visibleW = Math.max(300, size.width - leftW - rightW);
     const visibleH = Math.max(300, size.height - TOP_BAR_H);
 
-    const persp = camera as THREE.PerspectiveCamera;
-    const vFov = THREE.MathUtils.degToRad(persp.fov || 35);
+    const effectiveFovDeg = isPres
+      ? 2 * THREE.MathUtils.radToDeg(Math.atan(24 / (2 * presentationFocalLength)))
+      : 35;
+    const vFov = THREE.MathUtils.degToRad(effectiveFovDeg);
     const fullAspect = Math.max(0.4, size.width / Math.max(1, size.height));
     const fullHFov = 2 * Math.atan(Math.tan(vFov / 2) * fullAspect);
 
@@ -720,8 +720,27 @@ function CameraController() {
     const orbit = controls as OrbitControlsImpl | null;
     const persp = camera as THREE.PerspectiveCamera;
 
-    // Smooth optical frustum centering inside unobstructed space between sidebars
+    // Smooth DSLR focal length -> vertical FOV + toneMappingExposure transition
     const isPres = appScreen === 'presentation';
+    const targetFov = isPres
+      ? 2 * THREE.MathUtils.radToDeg(Math.atan(24 / (2 * presentationFocalLength)))
+      : 35;
+    const lensStep = 1 - Math.exp(-7.5 * dt);
+    if (Math.abs(persp.fov - targetFov) > 0.02) {
+      persp.fov = THREE.MathUtils.lerp(persp.fov, targetFov, lensStep);
+      persp.updateProjectionMatrix();
+    }
+
+    const targetExposure = isPres ? presentationExposure : 1.05;
+    if (Math.abs(gl.toneMappingExposure - targetExposure) > 0.002) {
+      gl.toneMappingExposure = THREE.MathUtils.lerp(
+        gl.toneMappingExposure,
+        targetExposure,
+        lensStep
+      );
+    }
+
+    // Smooth optical frustum centering inside unobstructed space between sidebars
     const isStudioOrEntering =
       appScreen === 'studio' ||
       isPres ||
@@ -1055,11 +1074,10 @@ export function StudioScene() {
           toneMappingExposure: 1.05,
         }}
       >
-        <AnimatedAtmosphere targetBg={effectiveBg} disableFog={isPresentation} />
-
-        {/* Standard Studio / Home Lights & Softboxes (cleanly swapped out during Presentation Mode) */}
+        {/* Standard Studio / Home Atmosphere, Lights & Softboxes (cleanly swapped out during Presentation Mode) */}
         {!isPresentation && (
           <>
+            <AnimatedAtmosphere targetBg={effectiveBg} />
             <hemisphereLight
               args={['#ffffff', hemiGroundColor, isLightBg ? 0.8 : 0.54]}
             />

@@ -19,18 +19,35 @@ export type LeftPanelTab = 'presets' | 'create';
 export type CameraPreset = 'iso' | 'front' | 'back' | 'side' | 'top';
 export type AppScreen = 'home' | 'transitioning' | 'studio' | 'presentation';
 export type TransitionDirection = 'to-studio' | 'to-home';
-export type PresentationSceneId =
-  | 'wood-park'
-  | 'concrete-urban'
-  | 'travertine-editorial'
-  | 'minimal-gallery';
+export type PresentationHdriPreset =
+  | 'park'
+  | 'city'
+  | 'sunset'
+  | 'lobby'
+  | 'forest'
+  | 'studio';
+export type PresentationSurfaceId =
+  | 'wood-oak'
+  | 'wood-walnut'
+  | 'concrete-raw'
+  | 'travertine'
+  | 'terrazzo'
+  | 'studio-matte';
+export type PresentationPropId =
+  | 'duplicate-box'
+  | 'arch-blocks'
+  | 'botanical-plant'
+  | 'coffee-cup'
+  | 'frosted-bottle'
+  | 'natural-stones';
+export type PresentationPropsLayout = 'classic' | 'editorial' | 'minimal';
 export type PresentationLightingId =
   | 'noon'
   | 'golden-hour'
   | 'morning'
   | 'studio-dramatic';
 export type PresentationAspectRatio = 'free' | '16:9' | '4:5' | '1:1' | '9:16';
-export type PresentationPanelTab = 'scene3d' | 'ai';
+export type PresentationPanelTab = 'scene' | 'props' | 'lighting';
 
 export interface UploadedTexture {
   url: string;
@@ -415,16 +432,24 @@ interface PackagingState {
   onboardingStep: number;
   cameraRequest: { preset: CameraPreset; nonce: number } | null;
 
-  // Presentation Mode state
-  presentationScene: PresentationSceneId;
+  // Presentation Mode state (360° HDRI, PBR Surfaces, Parametric 3D Props, DSLR Lens & Lighting)
+  presentationHdri: PresentationHdriPreset;
+  presentationSurface: PresentationSurfaceId;
+  presentationBokeh: number; // 0.05..0.85
+  presentationEnvRotation: number; // 0..360 deg
+  presentationBgIntensity: number; // 0.3..1.8
+  presentationExposure: number; // 0.6..1.5
+  presentationFocalLength: number; // 28..85 mm
   presentationLighting: PresentationLightingId;
   presentationSunAngle: number; // 0..360 deg
   presentationLightIntensity: number; // 0.4..1.8
   presentationEnvShadows: boolean;
+  presentationProps: Record<PresentationPropId, boolean>;
+  presentationPropsLayout: PresentationPropsLayout;
+  presentationPropsSpacing: number; // 0.5..2.0
   presentationAspect: PresentationAspectRatio;
   presentationPanelTab: PresentationPanelTab;
   presentationPanelCollapsed: boolean;
-  presentationAiPrompt: string;
   prePresentationFoldState: { foldProgress: number; viewMode: ViewMode } | null;
 
   // Actions
@@ -433,15 +458,23 @@ interface PackagingState {
   returnToHome: () => void;
   enterPresentation: () => void;
   exitPresentation: () => void;
-  setPresentationScene: (scene: PresentationSceneId) => void;
+  setPresentationHdri: (hdri: PresentationHdriPreset) => void;
+  setPresentationSurface: (surface: PresentationSurfaceId) => void;
+  setPresentationBokeh: (blur: number) => void;
+  setPresentationEnvRotation: (deg: number) => void;
+  setPresentationBgIntensity: (val: number) => void;
+  setPresentationExposure: (val: number) => void;
+  setPresentationFocalLength: (mm: number) => void;
   setPresentationLighting: (lighting: PresentationLightingId) => void;
   setPresentationSunAngle: (angle: number) => void;
   setPresentationLightIntensity: (intensity: number) => void;
   setPresentationEnvShadows: (enabled: boolean) => void;
+  togglePresentationProp: (propId: PresentationPropId) => void;
+  setPresentationPropsLayout: (layout: PresentationPropsLayout) => void;
+  setPresentationPropsSpacing: (spacing: number) => void;
   setPresentationAspect: (aspect: PresentationAspectRatio) => void;
   setPresentationPanelTab: (tab: PresentationPanelTab) => void;
   setPresentationPanelCollapsed: (collapsed: boolean) => void;
-  setPresentationAiPrompt: (prompt: string) => void;
   setFormat: (formatId: PackagingFormatId) => void;
   setDimension: (key: keyof PackagingDimensions, value: number) => void;
   setDimensions: (dims: Partial<PackagingDimensions>, autoFrame?: boolean) => void;
@@ -508,16 +541,30 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
   onboardingStep: 0,
   cameraRequest: null,
 
-  presentationScene: 'wood-park',
+  presentationHdri: 'park',
+  presentationSurface: 'wood-oak',
+  presentationBokeh: 0.36,
+  presentationEnvRotation: 25,
+  presentationBgIntensity: 1.0,
+  presentationExposure: 1.02,
+  presentationFocalLength: 58,
   presentationLighting: 'golden-hour',
   presentationSunAngle: 38,
-  presentationLightIntensity: 1.0,
+  presentationLightIntensity: 1.05,
   presentationEnvShadows: true,
+  presentationProps: {
+    'duplicate-box': false,
+    'arch-blocks': false,
+    'botanical-plant': false,
+    'coffee-cup': false,
+    'frosted-bottle': false,
+    'natural-stones': false,
+  },
+  presentationPropsLayout: 'editorial',
+  presentationPropsSpacing: 1.0,
   presentationAspect: 'free',
-  presentationPanelTab: 'scene3d',
+  presentationPanelTab: 'scene',
   presentationPanelCollapsed: false,
-  presentationAiPrompt:
-    'Sobre una mesa de madera natural en un parque soleado, árboles verdes y luz filtrada con bokeh suave de fondo, fotografía comercial de producto, lente 85mm f/1.8.',
   prePresentationFoldState: null,
 
   enterStudio: () => {
@@ -622,8 +669,20 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
     }));
   },
 
-  setPresentationScene: (presentationScene) => set({ presentationScene }),
-  setPresentationLighting: (presentationLighting) => set({ presentationLighting }),
+  setPresentationHdri: (presentationHdri) => set({ presentationHdri }),
+  setPresentationSurface: (presentationSurface) => set({ presentationSurface }),
+  setPresentationBokeh: (blur) =>
+    set({ presentationBokeh: Math.min(0.85, Math.max(0.05, blur)) }),
+  setPresentationEnvRotation: (deg) =>
+    set({ presentationEnvRotation: ((deg % 360) + 360) % 360 }),
+  setPresentationBgIntensity: (val) =>
+    set({ presentationBgIntensity: Math.min(1.8, Math.max(0.3, val)) }),
+  setPresentationExposure: (val) =>
+    set({ presentationExposure: Math.min(1.5, Math.max(0.6, val)) }),
+  setPresentationFocalLength: (mm) =>
+    set({ presentationFocalLength: Math.min(85, Math.max(28, mm)) }),
+  setPresentationLighting: (presentationLighting) =>
+    set({ presentationLighting }),
   setPresentationSunAngle: (angle) =>
     set({ presentationSunAngle: ((angle % 360) + 360) % 360 }),
   setPresentationLightIntensity: (intensity) =>
@@ -632,12 +691,21 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
     }),
   setPresentationEnvShadows: (presentationEnvShadows) =>
     set({ presentationEnvShadows }),
+  togglePresentationProp: (propId) =>
+    set((state) => ({
+      presentationProps: {
+        ...state.presentationProps,
+        [propId]: !state.presentationProps[propId],
+      },
+    })),
+  setPresentationPropsLayout: (presentationPropsLayout) =>
+    set({ presentationPropsLayout }),
+  setPresentationPropsSpacing: (spacing) =>
+    set({ presentationPropsSpacing: Math.min(2.0, Math.max(0.5, spacing)) }),
   setPresentationAspect: (presentationAspect) => set({ presentationAspect }),
   setPresentationPanelTab: (presentationPanelTab) => set({ presentationPanelTab }),
   setPresentationPanelCollapsed: (presentationPanelCollapsed) =>
     set({ presentationPanelCollapsed }),
-  setPresentationAiPrompt: (presentationAiPrompt) =>
-    set({ presentationAiPrompt }),
 
   setFormat: (formatId) => {
     const fmt = getPackagingFormat(formatId);

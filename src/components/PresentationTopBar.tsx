@@ -1,11 +1,13 @@
-import { useState } from 'react';
-import { ArrowLeft, Camera, Check, Loader2 } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ArrowLeft, Camera, Check, Download, Loader2, X } from 'lucide-react';
 import {
   usePackagingStore,
   type PresentationAspectRatio,
 } from '../store/usePackagingStore';
-import { capturePresentationPhotoPng } from '../utils/studioCaptureBridge';
-import { usePresentationAiStore } from '../store/usePresentationAiStore';
+import {
+  capturePresentationPhotoPng,
+  captureProductCutout,
+} from '../utils/studioCaptureBridge';
 import { AccountMenu } from './AccountMenu';
 
 const ASPECT_OPTIONS: Array<{ id: PresentationAspectRatio; label: string }> = [
@@ -16,51 +18,77 @@ const ASPECT_OPTIONS: Array<{ id: PresentationAspectRatio; label: string }> = [
   { id: '9:16', label: '9:16' },
 ];
 
+type ExportMode = 'full-scene' | 'cutout';
+type ExportQuality = 2 | 3;
+
 export function PresentationTopBar() {
   const formatId = usePackagingStore((s) => s.formatId);
-  const presentationScene = usePackagingStore((s) => s.presentationScene);
+  const presentationHdri = usePackagingStore((s) => s.presentationHdri);
+  const presentationSurface = usePackagingStore((s) => s.presentationSurface);
   const presentationAspect = usePackagingStore((s) => s.presentationAspect);
   const exitPresentation = usePackagingStore((s) => s.exitPresentation);
   const setPresentationAspect = usePackagingStore(
     (s) => s.setPresentationAspect
   );
 
+  const [popoverOpen, setPopoverOpen] = useState(false);
+  const [quality, setQuality] = useState<ExportQuality>(2);
+  const [mode, setMode] = useState<ExportMode>('full-scene');
   const [exportStatus, setExportStatus] = useState<'idle' | 'capturing' | 'done'>(
     'idle'
   );
+  const popoverRef = useRef<HTMLDivElement>(null);
 
-  const handleExportPhoto = async () => {
+  useEffect(() => {
+    if (!popoverOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (
+        popoverRef.current &&
+        !popoverRef.current.contains(e.target as Node)
+      ) {
+        setPopoverOpen(false);
+      }
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPopoverOpen(false);
+    };
+    window.addEventListener('mousedown', onPointerDown);
+    window.addEventListener('keydown', onKeyDown);
+    return () => {
+      window.removeEventListener('mousedown', onPointerDown);
+      window.removeEventListener('keydown', onKeyDown);
+    };
+  }, [popoverOpen]);
+
+  const handleExport = async () => {
     if (exportStatus === 'capturing') return;
-
-    // If the user is currently viewing a generated AI photo, download that exact AI photo
-    const aiState = usePresentationAiStore.getState();
-    const activeAiPhoto =
-      aiState.viewMode === 'ai'
-        ? aiState.history.find((h) => h.id === aiState.activePhotoId) ??
-          aiState.history[0]
-        : null;
-
-    if (activeAiPhoto) {
-      const link = document.createElement('a');
-      link.href = activeAiPhoto.imageDataUrl;
-      link.download = `packstudio-presentacion-ia-${formatId}.png`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-      setExportStatus('done');
-      window.setTimeout(() => setExportStatus('idle'), 1400);
-      return;
-    }
-
     setExportStatus('capturing');
     try {
-      await capturePresentationPhotoPng({
-        scale: 2,
-        aspect: presentationAspect,
-        filename: `packstudio-presentacion-${formatId}-${presentationScene}.png`,
-      });
+      if (mode === 'cutout') {
+        const res = await captureProductCutout({
+          scale: quality,
+          aspect: presentationAspect,
+        });
+        if (res) {
+          const link = document.createElement('a');
+          link.href = res.dataUrl;
+          link.download = `packstudio-recorte-${formatId}-${quality}x.png`;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+        }
+      } else {
+        await capturePresentationPhotoPng({
+          scale: quality,
+          aspect: presentationAspect,
+          filename: `packstudio-presentacion-${formatId}-${presentationHdri}-${presentationSurface}.png`,
+        });
+      }
       setExportStatus('done');
-      window.setTimeout(() => setExportStatus('idle'), 1600);
+      window.setTimeout(() => {
+        setExportStatus('idle');
+        setPopoverOpen(false);
+      }, 1100);
     } catch {
       setExportStatus('idle');
     }
@@ -105,35 +133,158 @@ export function PresentationTopBar() {
         })}
       </div>
 
-      {/* Right: Export HD Photo PNG + Account Menu */}
+      {/* Right: Export Foto PNG Popover (2x/3x + Full Scene / Transparent Cutout) + Account */}
       <div className="flex shrink-0 items-center gap-2">
-        <button
-          type="button"
-          onClick={handleExportPhoto}
-          disabled={exportStatus === 'capturing'}
-          className={`flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[11.5px] font-semibold transition-colors disabled:opacity-65 ${
-            exportStatus === 'done'
-              ? 'bg-emerald-600 text-white'
-              : 'bg-[#0d99ff] text-white hover:bg-[#0088ee]'
-          }`}
-        >
-          {exportStatus === 'capturing' ? (
-            <>
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              <span>Exportando...</span>
-            </>
-          ) : exportStatus === 'done' ? (
-            <>
-              <Check className="h-3.5 w-3.5" />
-              <span>Foto descargada</span>
-            </>
-          ) : (
-            <>
-              <Camera className="h-3.5 w-3.5" />
-              <span>Exportar Foto PNG</span>
-            </>
+        <div ref={popoverRef} className="relative">
+          <button
+            type="button"
+            onClick={() => setPopoverOpen((v) => !v)}
+            aria-expanded={popoverOpen}
+            className={`flex h-7 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-md px-3 text-[11.5px] font-semibold transition-colors ${
+              popoverOpen
+                ? 'bg-[#0088ee] text-white'
+                : 'bg-[#0d99ff] text-white hover:bg-[#0088ee]'
+            }`}
+          >
+            <Camera className="h-3.5 w-3.5" />
+            <span>Exportar Foto PNG</span>
+          </button>
+
+          {popoverOpen && (
+            <div className="absolute right-0 top-9 z-50 w-72 rounded-xl border border-[#3e3e46] bg-[#242429]/98 p-3.5 text-[#ececef] shadow-[0_20px_50px_rgba(0,0,0,0.55)] backdrop-blur-md">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-[11.5px] font-semibold text-white">
+                  Exportar Fotografía PNG
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPopoverOpen(false)}
+                  className="flex h-5 w-5 cursor-pointer items-center justify-center rounded text-[#848490] hover:bg-[#32323a] hover:text-white"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              </div>
+
+              {/* Quality Selector: 2x HD vs 3x Ultra HD */}
+              <div className="mb-3">
+                <span className="mb-1.5 block text-[10px] font-medium text-[#90909a]">
+                  Calidad de render
+                </span>
+                <div className="grid grid-cols-2 gap-1 rounded-md border border-[#36363e] bg-[#19191d] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setQuality(2)}
+                    className={`flex cursor-pointer flex-col items-center rounded-[4px] py-1.5 transition-colors ${
+                      quality === 2
+                        ? 'bg-[#35353e] text-white shadow-xs'
+                        : 'text-[#8e8e98] hover:text-[#dcdce2]'
+                    }`}
+                  >
+                    <span className="text-[11px] font-semibold leading-tight">
+                      2x HD
+                    </span>
+                    <span className="text-[9.5px] text-[#8a8a94]">
+                      Rápido · Web / Redes
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setQuality(3)}
+                    className={`flex cursor-pointer flex-col items-center rounded-[4px] py-1.5 transition-colors ${
+                      quality === 3
+                        ? 'bg-[#35353e] text-white shadow-xs'
+                        : 'text-[#8e8e98] hover:text-[#dcdce2]'
+                    }`}
+                  >
+                    <span className="text-[11px] font-semibold leading-tight">
+                      3x Ultra HD
+                    </span>
+                    <span className="text-[9.5px] text-[#8a8a94]">
+                      Máxima nitidez
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              {/* Mode Selector: Full Scene vs Transparent Pre-Lit Packaging Cutout */}
+              <div className="mb-3">
+                <span className="mb-1.5 block text-[10px] font-medium text-[#90909a]">
+                  Modo de exportación
+                </span>
+                <div className="flex flex-col gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setMode('full-scene')}
+                    className={`flex cursor-pointer flex-col rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                      mode === 'full-scene'
+                        ? 'border-[#0d99ff]/80 bg-[#0d99ff]/12 text-white'
+                        : 'border-[#35353e] bg-[#1a1a1f] text-[#c8c8d2] hover:border-[#4c4c58]'
+                    }`}
+                  >
+                    <span className="text-[11px] font-semibold">
+                      Escena completa (Render fotográfico)
+                    </span>
+                    <span className="mt-0.5 text-[9.5px] text-[#8a8a96]">
+                      Incluye fondo 360°, mesa PBR, objetos 3D y sombras.
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setMode('cutout')}
+                    className={`flex cursor-pointer flex-col rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                      mode === 'cutout'
+                        ? 'border-[#0d99ff]/80 bg-[#0d99ff]/12 text-white'
+                        : 'border-[#35353e] bg-[#1a1a1f] text-[#c8c8d2] hover:border-[#4c4c58]'
+                    }`}
+                  >
+                    <span className="text-[11px] font-semibold">
+                      Solo packaging recortado (PNG transparente)
+                    </span>
+                    <span className="mt-0.5 text-[9.5px] text-[#8a8a96]">
+                      Pre-iluminado con esta luz, listo para Photoshop o IA externa.
+                    </span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="mb-3 flex items-center justify-between rounded-md bg-[#18181c] px-2.5 py-1.5 text-[10px] text-[#8a8a96]">
+                <span>Encuadre activo</span>
+                <span className="font-semibold text-[#dcdce2]">
+                  {presentationAspect === 'free' ? 'Libre' : presentationAspect}
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleExport}
+                disabled={exportStatus === 'capturing'}
+                className={`flex h-8 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md text-[11.5px] font-semibold transition-colors disabled:opacity-65 ${
+                  exportStatus === 'done'
+                    ? 'bg-emerald-600 text-white'
+                    : 'bg-[#0d99ff] text-white hover:bg-[#0088ee]'
+                }`}
+              >
+                {exportStatus === 'capturing' ? (
+                  <>
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    <span>Renderizando {quality}x...</span>
+                  </>
+                ) : exportStatus === 'done' ? (
+                  <>
+                    <Check className="h-3.5 w-3.5" />
+                    <span>PNG descargado</span>
+                  </>
+                ) : (
+                  <>
+                    <Download className="h-3.5 w-3.5" />
+                    <span>Descargar PNG {quality}x</span>
+                  </>
+                )}
+              </button>
+            </div>
           )}
-        </button>
+        </div>
 
         <div className="h-4 w-px bg-[#383840]" />
         <AccountMenu variant="studio" />

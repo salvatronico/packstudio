@@ -9,7 +9,6 @@ import { AuthModal } from './components/AuthModal';
 import { PresentationTopBar } from './components/PresentationTopBar';
 import { PresentationPanel } from './components/PresentationPanel';
 import { PresentationFrameOverlay } from './components/PresentationFrameOverlay';
-import { PresentationAiViewer } from './components/PresentationAiViewer';
 import { StudioScene } from './scene/StudioScene';
 import { usePackagingStore } from './store/usePackagingStore';
 import { useAuthStore } from './store/useAuthStore';
@@ -82,9 +81,6 @@ export function App() {
 
       {/* Presentation Mode: Photographic Aspect-Ratio Framing Matte Overlay */}
       <PresentationFrameOverlay />
-
-      {/* Presentation Mode: Central AI Photo Result Viewer & Session History Strip */}
-      <PresentationAiViewer />
 
       {/* Presentation Mode: Collapsible 2-Tab Right Panel (slides from right) */}
       <div

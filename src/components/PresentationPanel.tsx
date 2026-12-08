@@ -1,68 +1,178 @@
-import { useEffect, useRef, useState } from 'react';
 import {
-  AlertCircle,
-  Camera,
+  Aperture,
+  Box,
+  Building2,
   Check,
-  ChevronDown,
-  ExternalLink,
-  Eye,
-  EyeOff,
-  KeyRound,
-  Loader2,
-  LogIn,
+  Coffee,
+  Copy,
+  FlaskConical,
+  Image as ImageIcon,
+  Landmark,
+  Leaf,
   Moon,
+  Mountain,
   PanelRightClose,
   PanelRightOpen,
+  Shapes,
   Sparkles,
   Sun,
   Sunrise,
   Sunset,
-  Trash2,
   Trees,
-  Wand2,
 } from 'lucide-react';
 import {
   usePackagingStore,
+  type PresentationHdriPreset,
   type PresentationLightingId,
-  type PresentationSceneId,
+  type PresentationPropId,
+  type PresentationPropsLayout,
+  type PresentationSurfaceId,
 } from '../store/usePackagingStore';
-import { useAuthStore } from '../store/useAuthStore';
-import { usePresentationAiStore } from '../store/usePresentationAiStore';
 
-const SCENE_CARDS: Array<{
-  id: PresentationSceneId;
+const HDRI_CARDS: Array<{
+  id: PresentationHdriPreset;
   label: string;
   subtitle: string;
-  swatchStyle: string;
+  swatch: string;
+  icon: typeof Trees;
 }> = [
   {
-    id: 'wood-park',
-    label: 'Mesa de Madera',
-    subtitle: 'Parque soleado',
-    swatchStyle:
-      'linear-gradient(155deg, #98b489 0%, #c9dec6 42%, #b0865c 43%, #8d633d 100%)',
+    id: 'park',
+    label: 'Parque',
+    subtitle: 'Arbolado soleado',
+    swatch: 'linear-gradient(150deg, #8ec5e8 0%, #c6dec4 52%, #5c7f4f 100%)',
+    icon: Trees,
   },
   {
-    id: 'concrete-urban',
-    label: 'Concreto Urbano',
-    subtitle: 'Muro arquitectónico',
-    swatchStyle:
-      'linear-gradient(155deg, #c3d2df 0%, #dce2e7 42%, #a6aaaf 43%, #7e8389 100%)',
+    id: 'city',
+    label: 'Ciudad',
+    subtitle: 'Entorno urbano',
+    swatch: 'linear-gradient(150deg, #9fb7cc 0%, #cfd8df 52%, #68737f 100%)',
+    icon: Building2,
   },
   {
-    id: 'travertine-editorial',
-    label: 'Piedra Editorial',
-    subtitle: 'Travertino cálido',
-    swatchStyle:
-      'linear-gradient(155deg, #efe9df 0%, #f5f0e8 42%, #dfd4c3 43%, #c8b8a2 100%)',
+    id: 'sunset',
+    label: 'Atardecer',
+    subtitle: 'Cielo dorado 360°',
+    swatch: 'linear-gradient(150deg, #6d7ea8 0%, #e59b67 55%, #f4c989 100%)',
+    icon: Sunset,
   },
   {
-    id: 'minimal-gallery',
-    label: 'Estudio Minimal',
-    subtitle: 'Pedestal galería',
-    swatchStyle:
-      'linear-gradient(155deg, #eef0f3 0%, #f8f9fa 48%, #e4e5e8 49%, #d4d6db 100%)',
+    id: 'lobby',
+    label: 'Cafetería',
+    subtitle: 'Interior cálido',
+    swatch: 'linear-gradient(150deg, #d7bfa2 0%, #8f7053 55%, #463527 100%)',
+    icon: Coffee,
   },
+  {
+    id: 'forest',
+    label: 'Bosque',
+    subtitle: 'Luz filtrada',
+    swatch: 'linear-gradient(150deg, #779c73 0%, #436642 55%, #233824 100%)',
+    icon: Leaf,
+  },
+  {
+    id: 'studio',
+    label: 'Estudio',
+    subtitle: 'Fondo limpio',
+    swatch: 'linear-gradient(150deg, #f3f4f6 0%, #dfe2e8 55%, #b8bec9 100%)',
+    icon: Sparkles,
+  },
+];
+
+const SURFACE_CARDS: Array<{
+  id: PresentationSurfaceId;
+  label: string;
+  subtitle: string;
+  swatch: string;
+}> = [
+  {
+    id: 'wood-oak',
+    label: 'Roble Natural',
+    subtitle: 'Madera cálida',
+    swatch: 'linear-gradient(135deg, #c69d72 0%, #ab8056 50%, #8c633d 100%)',
+  },
+  {
+    id: 'wood-walnut',
+    label: 'Nogal Oscuro',
+    subtitle: 'Madera editorial',
+    swatch: 'linear-gradient(135deg, #6d4a33 0%, #523524 52%, #3a2417 100%)',
+  },
+  {
+    id: 'concrete-raw',
+    label: 'Concreto',
+    subtitle: 'Muro urbano',
+    swatch: 'linear-gradient(135deg, #b8bcc1 0%, #9b9fa5 52%, #7f848a 100%)',
+  },
+  {
+    id: 'travertine',
+    label: 'Travertino',
+    subtitle: 'Piedra / Mármol',
+    swatch: 'linear-gradient(135deg, #efe8dc 0%, #dfd4c2 52%, #c9b9a3 100%)',
+  },
+  {
+    id: 'terrazzo',
+    label: 'Terrazo',
+    subtitle: 'Mineral minimal',
+    swatch:
+      'radial-gradient(circle at 25% 35%, #8f958f 0 8%, transparent 9%), radial-gradient(circle at 72% 65%, #b68468 0 9%, transparent 10%), radial-gradient(circle at 60% 25%, #505358 0 6%, transparent 7%), #ece9e3',
+  },
+  {
+    id: 'studio-matte',
+    label: 'Estudio Mate',
+    subtitle: 'Pedestal limpio',
+    swatch: 'linear-gradient(135deg, #f2f2ef 0%, #e4e4e0 52%, #d4d4cf 100%)',
+  },
+];
+
+const PROP_ITEMS: Array<{
+  id: PresentationPropId;
+  label: string;
+  desc: string;
+  icon: typeof Box;
+}> = [
+  {
+    id: 'duplicate-box',
+    label: 'Segunda caja',
+    desc: 'Composición doble con tu mismo diseño',
+    icon: Copy,
+  },
+  {
+    id: 'arch-blocks',
+    label: 'Bloques arquitectónicos',
+    desc: 'Pedestal y arco en piedra travertino',
+    icon: Landmark,
+  },
+  {
+    id: 'botanical-plant',
+    label: 'Planta botánica',
+    desc: 'Maceta cerámica y ramas de eucalipto',
+    icon: Leaf,
+  },
+  {
+    id: 'coffee-cup',
+    label: 'Taza de café + plato',
+    desc: 'Cerámica mate a escala real (~80 mm)',
+    icon: Coffee,
+  },
+  {
+    id: 'frosted-bottle',
+    label: 'Frasco esmerilado',
+    desc: 'Vidrio translúcido con tapa mate',
+    icon: FlaskConical,
+  },
+  {
+    id: 'natural-stones',
+    label: 'Piedras naturales',
+    desc: 'Guijarros orgánicos de río en primer plano',
+    icon: Mountain,
+  },
+];
+
+const LAYOUT_OPTIONS: Array<{ id: PresentationPropsLayout; label: string }> = [
+  { id: 'classic', label: 'Clásica' },
+  { id: 'editorial', label: 'Editorial' },
+  { id: 'minimal', label: 'Minimal' },
 ];
 
 const LIGHTING_CARDS: Array<{
@@ -102,42 +212,20 @@ const LIGHTING_CARDS: Array<{
   },
 ];
 
-const AI_SCENE_PRESETS: Array<{ id: string; label: string; prompt: string }> = [
-  {
-    id: 'ai-wood-park',
-    label: 'Mesa de madera en parque',
-    prompt:
-      'Sobre una mesa de madera natural en un parque soleado, árboles verdes y luz filtrada con bokeh suave de fondo, fotografía comercial de producto, lente 85mm f/1.8.',
-  },
-  {
-    id: 'ai-concrete-urban',
-    label: 'Muro de concreto urbano',
-    prompt:
-      'Apoyado sobre un muro de concreto junto a una escalera de parque en la ciudad, pasto, barandas metálicas y edificios modernos desenfocados al fondo, fotografía editorial.',
-  },
-  {
-    id: 'ai-specialty-cafe',
-    label: 'Cafetería de especialidad',
-    prompt:
-      'Sobre una mesa de cafetería artesanal con luz natural de ventanal, ambiente cálido desenfocado, fotografía publicitaria realista.',
-  },
-  {
-    id: 'ai-modern-terrace',
-    label: 'Terraza arquitectónica',
-    prompt:
-      'Sobre una superficie de concreto y piedra en terraza moderna al aire libre con vegetación minimalista y cielo limpio.',
-  },
-];
-
-const LIGHTING_LABELS: Record<PresentationLightingId, string> = {
-  noon: 'Mediodía',
-  'golden-hour': 'Atardecer Dorado',
-  morning: 'Mañana Suave',
-  'studio-dramatic': 'Estudio Dramático',
-};
-
 export function PresentationPanel() {
-  const presentationScene = usePackagingStore((s) => s.presentationScene);
+  const presentationHdri = usePackagingStore((s) => s.presentationHdri);
+  const presentationSurface = usePackagingStore((s) => s.presentationSurface);
+  const presentationBokeh = usePackagingStore((s) => s.presentationBokeh);
+  const presentationEnvRotation = usePackagingStore(
+    (s) => s.presentationEnvRotation
+  );
+  const presentationBgIntensity = usePackagingStore(
+    (s) => s.presentationBgIntensity
+  );
+  const presentationExposure = usePackagingStore((s) => s.presentationExposure);
+  const presentationFocalLength = usePackagingStore(
+    (s) => s.presentationFocalLength
+  );
   const presentationLighting = usePackagingStore((s) => s.presentationLighting);
   const presentationSunAngle = usePackagingStore((s) => s.presentationSunAngle);
   const presentationLightIntensity = usePackagingStore(
@@ -146,14 +234,35 @@ export function PresentationPanel() {
   const presentationEnvShadows = usePackagingStore(
     (s) => s.presentationEnvShadows
   );
-  const presentationAspect = usePackagingStore((s) => s.presentationAspect);
+  const presentationProps = usePackagingStore((s) => s.presentationProps);
+  const presentationPropsLayout = usePackagingStore(
+    (s) => s.presentationPropsLayout
+  );
+  const presentationPropsSpacing = usePackagingStore(
+    (s) => s.presentationPropsSpacing
+  );
   const presentationPanelTab = usePackagingStore((s) => s.presentationPanelTab);
   const presentationPanelCollapsed = usePackagingStore(
     (s) => s.presentationPanelCollapsed
   );
-  const presentationAiPrompt = usePackagingStore((s) => s.presentationAiPrompt);
 
-  const setPresentationScene = usePackagingStore((s) => s.setPresentationScene);
+  const setPresentationHdri = usePackagingStore((s) => s.setPresentationHdri);
+  const setPresentationSurface = usePackagingStore(
+    (s) => s.setPresentationSurface
+  );
+  const setPresentationBokeh = usePackagingStore((s) => s.setPresentationBokeh);
+  const setPresentationEnvRotation = usePackagingStore(
+    (s) => s.setPresentationEnvRotation
+  );
+  const setPresentationBgIntensity = usePackagingStore(
+    (s) => s.setPresentationBgIntensity
+  );
+  const setPresentationExposure = usePackagingStore(
+    (s) => s.setPresentationExposure
+  );
+  const setPresentationFocalLength = usePackagingStore(
+    (s) => s.setPresentationFocalLength
+  );
   const setPresentationLighting = usePackagingStore(
     (s) => s.setPresentationLighting
   );
@@ -166,79 +275,23 @@ export function PresentationPanel() {
   const setPresentationEnvShadows = usePackagingStore(
     (s) => s.setPresentationEnvShadows
   );
+  const togglePresentationProp = usePackagingStore(
+    (s) => s.togglePresentationProp
+  );
+  const setPresentationPropsLayout = usePackagingStore(
+    (s) => s.setPresentationPropsLayout
+  );
+  const setPresentationPropsSpacing = usePackagingStore(
+    (s) => s.setPresentationPropsSpacing
+  );
   const setPresentationPanelTab = usePackagingStore(
     (s) => s.setPresentationPanelTab
   );
   const setPresentationPanelCollapsed = usePackagingStore(
     (s) => s.setPresentationPanelCollapsed
   );
-  const setPresentationAiPrompt = usePackagingStore(
-    (s) => s.setPresentationAiPrompt
-  );
 
-  const authUser = useAuthStore((s) => s.user);
-  const authProfile = useAuthStore((s) => s.profile);
-  const openAuthModal = useAuthStore((s) => s.openAuthModal);
-
-  const userApiKey = usePresentationAiStore((s) => s.userApiKey);
-  const isGenerating = usePresentationAiStore((s) => s.isGenerating);
-  const aiError = usePresentationAiStore((s) => s.error);
-  const aiHistory = usePresentationAiStore((s) => s.history);
-  const activePhotoId = usePresentationAiStore((s) => s.activePhotoId);
-  const aiViewMode = usePresentationAiStore((s) => s.viewMode);
-  const setUserApiKey = usePresentationAiStore((s) => s.setUserApiKey);
-  const clearUserApiKey = usePresentationAiStore((s) => s.clearUserApiKey);
-  const generatePhoto = usePresentationAiStore((s) => s.generatePhoto);
-  const selectPhoto = usePresentationAiStore((s) => s.selectPhoto);
-  const setAiViewMode = usePresentationAiStore((s) => s.setViewMode);
-
-  const [apiKeyOpen, setApiKeyOpen] = useState(false);
-  const [apiKeyDraft, setApiKeyDraft] = useState(userApiKey);
-  const [showKey, setShowKey] = useState(false);
-  const [keySavedFeedback, setKeySavedFeedback] = useState(false);
-  const keyInputRef = useRef<HTMLInputElement>(null);
-
-  useEffect(() => {
-    setApiKeyDraft(userApiKey);
-  }, [userApiKey]);
-
-  const aiCredits = authProfile?.aiCredits ?? 3;
-  const hasOwnKey = Boolean(userApiKey);
-  const isOutOfFreeCredits = Boolean(authUser) && !hasOwnKey && aiCredits <= 0;
-
-  const openApiKeyConfig = () => {
-    setApiKeyOpen(true);
-    window.setTimeout(() => keyInputRef.current?.focus(), 60);
-  };
-
-  const handleSaveApiKey = () => {
-    const trimmed = apiKeyDraft.trim();
-    if (!trimmed) return;
-    setUserApiKey(trimmed);
-    setKeySavedFeedback(true);
-    window.setTimeout(() => {
-      setKeySavedFeedback(false);
-      setApiKeyOpen(false);
-    }, 900);
-  };
-
-  const handleGenerate = async () => {
-    if (!hasOwnKey && !authUser) {
-      openAuthModal();
-      return;
-    }
-    if (isOutOfFreeCredits) {
-      openApiKeyConfig();
-      return;
-    }
-    await generatePhoto({
-      scenePrompt: presentationAiPrompt,
-      lightingPreset: presentationLighting,
-      aspectRatio: presentationAspect,
-    });
-  };
-
-  const intensityPercent = Math.round(presentationLightIntensity * 100);
+  const activePropsCount = Object.values(presentationProps).filter(Boolean).length;
 
   return (
     <aside
@@ -251,7 +304,7 @@ export function PresentationPanel() {
           <button
             type="button"
             onClick={() => setPresentationPanelCollapsed(false)}
-            title="Expandir panel de presentación"
+            title="Expandir panel de presentación (\\)"
             className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-md text-[#a1a1a1] transition-colors hover:bg-[#323238] hover:text-white"
           >
             <PanelRightOpen className="h-4 w-4" />
@@ -262,43 +315,62 @@ export function PresentationPanel() {
           <button
             type="button"
             onClick={() => {
-              setPresentationPanelTab('scene3d');
+              setPresentationPanelTab('scene');
               setPresentationPanelCollapsed(false);
             }}
-            title="Escena 3D (Tiempo Real)"
+            title="Escenario 360° y Superficies"
             className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors ${
-              presentationPanelTab === 'scene3d'
+              presentationPanelTab === 'scene'
                 ? 'bg-[#0d99ff]/15 text-[#0d99ff]'
                 : 'text-[#9a9aa4] hover:bg-[#323238] hover:text-white'
             }`}
           >
-            <Camera className="h-4 w-4" />
+            <ImageIcon className="h-4 w-4" />
           </button>
 
           <button
             type="button"
             onClick={() => {
-              setPresentationPanelTab('ai');
+              setPresentationPanelTab('props');
               setPresentationPanelCollapsed(false);
             }}
-            title="Escenario IA"
-            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors ${
-              presentationPanelTab === 'ai'
+            title="Objetos 3D decorativos"
+            className={`relative flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors ${
+              presentationPanelTab === 'props'
                 ? 'bg-[#0d99ff]/15 text-[#0d99ff]'
                 : 'text-[#9a9aa4] hover:bg-[#323238] hover:text-white'
             }`}
           >
-            <Sparkles className="h-4 w-4" />
+            <Shapes className="h-4 w-4" />
+            {activePropsCount > 0 && (
+              <span className="absolute top-1 right-1 h-1.5 w-1.5 rounded-full bg-[#0d99ff]" />
+            )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setPresentationPanelTab('lighting');
+              setPresentationPanelCollapsed(false);
+            }}
+            title="Luz, Bokeh y Lente DSLR"
+            className={`flex h-8 w-8 cursor-pointer items-center justify-center rounded-md transition-colors ${
+              presentationPanelTab === 'lighting'
+                ? 'bg-[#0d99ff]/15 text-[#0d99ff]'
+                : 'text-[#9a9aa4] hover:bg-[#323238] hover:text-white'
+            }`}
+          >
+            <Aperture className="h-4 w-4" />
           </button>
         </div>
       ) : (
         <div className="flex h-full w-[290px] flex-col">
-          {/* Header with Collapse + 2 Clean Tabs */}
-          <div className="flex h-10 shrink-0 items-center gap-1 border-b border-[#383840] pl-1.5 pr-2">
+          {/* Header with Collapse + 3 Clean Figma Tabs */}
+          <div className="flex h-10 shrink-0 items-center gap-0.5 border-b border-[#383840] pl-1.5 pr-1.5">
             <button
               type="button"
               onClick={() => setPresentationPanelCollapsed(true)}
-              title="Minimizar panel de presentación"
+              title="Minimizar panel (\\)"
               aria-label="Minimizar panel de presentación"
               className="flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-md text-[#8a8a94] transition-colors hover:bg-[#323238] hover:text-white"
             >
@@ -307,73 +379,94 @@ export function PresentationPanel() {
 
             <button
               type="button"
-              onClick={() => {
-                setPresentationPanelTab('scene3d');
-                if (aiViewMode === 'ai') setAiViewMode('3d');
-              }}
-              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center gap-1.5 text-[11px] font-medium transition-colors ${
-                presentationPanelTab === 'scene3d'
+              onClick={() => setPresentationPanelTab('scene')}
+              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center gap-1 text-[10.5px] font-medium transition-colors ${
+                presentationPanelTab === 'scene'
                   ? 'text-white'
                   : 'text-[#8e8e98] hover:text-[#d4d4dc]'
               }`}
             >
-              <Camera className="h-3.5 w-3.5" />
-              <span>Escena 3D</span>
-              {presentationPanelTab === 'scene3d' && (
-                <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-t bg-[#0d99ff]" />
+              <span>Escenario</span>
+              {presentationPanelTab === 'scene' && (
+                <span className="absolute bottom-0 left-1.5 right-1.5 h-[2px] rounded-t bg-[#0d99ff]" />
               )}
             </button>
 
             <button
               type="button"
-              onClick={() => setPresentationPanelTab('ai')}
-              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center gap-1.5 text-[11px] font-medium transition-colors ${
-                presentationPanelTab === 'ai'
+              onClick={() => setPresentationPanelTab('props')}
+              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center gap-1 text-[10.5px] font-medium transition-colors ${
+                presentationPanelTab === 'props'
                   ? 'text-white'
                   : 'text-[#8e8e98] hover:text-[#d4d4dc]'
               }`}
             >
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>Escenario IA</span>
-              {presentationPanelTab === 'ai' && (
-                <span className="absolute bottom-0 left-2 right-2 h-[2px] rounded-t bg-[#0d99ff]" />
+              <span>Objetos 3D</span>
+              {activePropsCount > 0 && (
+                <span className="rounded-full bg-[#0d99ff]/20 px-1.5 text-[9px] font-semibold text-[#66c0ff] tabular-nums">
+                  {activePropsCount}
+                </span>
+              )}
+              {presentationPanelTab === 'props' && (
+                <span className="absolute bottom-0 left-1.5 right-1.5 h-[2px] rounded-t bg-[#0d99ff]" />
+              )}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setPresentationPanelTab('lighting')}
+              className={`relative flex h-full flex-1 cursor-pointer items-center justify-center gap-1 text-[10.5px] font-medium transition-colors ${
+                presentationPanelTab === 'lighting'
+                  ? 'text-white'
+                  : 'text-[#8e8e98] hover:text-[#d4d4dc]'
+              }`}
+            >
+              <span>Luz y Lente</span>
+              {presentationPanelTab === 'lighting' && (
+                <span className="absolute bottom-0 left-1.5 right-1.5 h-[2px] rounded-t bg-[#0d99ff]" />
               )}
             </button>
           </div>
 
           {/* Scrollable Body */}
           <div className="panel-scroll flex-1 overflow-y-auto">
-            {presentationPanelTab === 'scene3d' ? (
+            {presentationPanelTab === 'scene' && (
               <div>
-                {/* Section 1: 4 Real-Time Photographic Stages */}
+                {/* 1. Real 360° HDRI Photographic Environments */}
                 <section className="border-b border-[#34343c] p-3">
                   <div className="mb-2 flex items-center justify-between">
                     <h2 className="text-[11px] font-semibold text-[#ececef]">
-                      Escenario / Superficie
+                      Fondo Fotográfico 360°
                     </h2>
-                    <span className="text-[10px] text-[#7c7c86]">Tiempo real</span>
+                    <span className="text-[9.5px] font-medium text-[#7c7c88]">
+                      HDRI Real
+                    </span>
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
-                    {SCENE_CARDS.map((card) => {
-                      const active = presentationScene === card.id;
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {HDRI_CARDS.map((card) => {
+                      const active = presentationHdri === card.id;
+                      const Icon = card.icon;
                       return (
                         <button
                           key={card.id}
                           type="button"
-                          onClick={() => setPresentationScene(card.id)}
+                          onClick={() => setPresentationHdri(card.id)}
                           className={`group flex cursor-pointer flex-col overflow-hidden rounded-lg border text-left transition-all ${
                             active
-                              ? 'border-[#0d99ff] bg-[#0d99ff]/10 ring-1 ring-[#0d99ff]/40'
+                              ? 'border-[#0d99ff] bg-[#0d99ff]/10 ring-1 ring-[#0d99ff]/35'
                               : 'border-[#35353d] bg-[#1e1e22] hover:border-[#4b4b55]'
                           }`}
                         >
                           <div
-                            className="relative h-12 w-full"
-                            style={{ background: card.swatchStyle }}
+                            className="relative flex h-10 w-full items-end justify-between p-1.5"
+                            style={{ background: card.swatch }}
                           >
+                            <span className="flex h-5 w-5 items-center justify-center rounded-md bg-black/35 text-white/90 backdrop-blur-xs">
+                              <Icon className="h-3 w-3" />
+                            </span>
                             {active && (
-                              <span className="absolute top-1.5 right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-[#0d99ff] text-white shadow">
+                              <span className="flex h-4 w-4 items-center justify-center rounded-full bg-[#0d99ff] text-white shadow">
                                 <Check className="h-2.5 w-2.5" />
                               </span>
                             )}
@@ -396,11 +489,188 @@ export function PresentationPanel() {
                   </div>
                 </section>
 
-                {/* Section 2: 4 Time-of-Day / Lighting Moods */}
+                {/* 2. Physical Beveled PBR Surfaces (1024px) */}
+                <section className="p-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <h2 className="text-[11px] font-semibold text-[#ececef]">
+                      Superficie / Mesa PBR
+                    </h2>
+                    <span className="text-[9.5px] text-[#7c7c88]">
+                      Canto físico
+                    </span>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-1.5">
+                    {SURFACE_CARDS.map((surf) => {
+                      const active = presentationSurface === surf.id;
+                      return (
+                        <button
+                          key={surf.id}
+                          type="button"
+                          onClick={() => setPresentationSurface(surf.id)}
+                          className={`flex cursor-pointer items-center gap-2 rounded-lg border p-1.5 text-left transition-all ${
+                            active
+                              ? 'border-[#0d99ff] bg-[#0d99ff]/12'
+                              : 'border-[#35353d] bg-[#1e1e22] hover:border-[#4b4b55]'
+                          }`}
+                        >
+                          <span
+                            className="h-8 w-8 shrink-0 rounded-md border border-white/12 shadow-inner"
+                            style={{ background: surf.swatch }}
+                          />
+                          <div className="min-w-0 flex-1">
+                            <div
+                              className={`truncate text-[10.5px] font-semibold ${
+                                active ? 'text-white' : 'text-[#dcdce2]'
+                              }`}
+                            >
+                              {surf.label}
+                            </div>
+                            <div className="truncate text-[9.5px] text-[#84848e]">
+                              {surf.subtitle}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {presentationPanelTab === 'props' && (
+              <div>
+                {/* 1. 6 Real-Scale Parametric 3D Props */}
                 <section className="border-b border-[#34343c] p-3">
                   <div className="mb-2 flex items-center justify-between">
                     <h2 className="text-[11px] font-semibold text-[#ececef]">
-                      Iluminación / Hora del día
+                      Objetos Decorativos 3D
+                    </h2>
+                    <span className="text-[9.5px] text-[#7c7c88]">
+                      Escala real
+                    </span>
+                  </div>
+
+                  <div className="flex flex-col gap-1.5">
+                    {PROP_ITEMS.map((prop) => {
+                      const active = presentationProps[prop.id];
+                      const Icon = prop.icon;
+                      return (
+                        <button
+                          key={prop.id}
+                          type="button"
+                          role="switch"
+                          aria-checked={active}
+                          onClick={() => togglePresentationProp(prop.id)}
+                          className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                            active
+                              ? 'border-[#0d99ff]/75 bg-[#0d99ff]/12'
+                              : 'border-[#35353d] bg-[#1e1e22] hover:border-[#4b4b55]'
+                          }`}
+                        >
+                          <div className="flex min-w-0 items-center gap-2">
+                            <span
+                              className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-md border ${
+                                active
+                                  ? 'border-[#0d99ff]/40 bg-[#0d99ff]/18 text-[#5cb8ff]'
+                                  : 'border-[#34343d] bg-[#26262c] text-[#90909a]'
+                              }`}
+                            >
+                              <Icon className="h-3.5 w-3.5" />
+                            </span>
+                            <div className="min-w-0">
+                              <div
+                                className={`truncate text-[11px] font-medium ${
+                                  active ? 'text-white' : 'text-[#dcdce2]'
+                                }`}
+                              >
+                                {prop.label}
+                              </div>
+                              <div className="truncate text-[9.5px] text-[#80808a]">
+                                {prop.desc}
+                              </div>
+                            </div>
+                          </div>
+
+                          <span
+                            className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
+                              active ? 'bg-[#0d99ff]' : 'bg-[#3d3d44]'
+                            }`}
+                          >
+                            <span
+                              className={`inline-block h-3 w-3 transform rounded-full bg-white transition-transform ${
+                                active ? 'translate-x-3.5' : 'translate-x-0.5'
+                              }`}
+                            />
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </section>
+
+                {/* 2. Composition Layout & Parametric Spacing */}
+                <section className="space-y-3.5 p-3">
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between">
+                      <h2 className="text-[11px] font-semibold text-[#ececef]">
+                        Disposición
+                      </h2>
+                    </div>
+                    <div className="grid grid-cols-3 gap-1 rounded-md border border-[#36363e] bg-[#1a1a1e] p-0.5">
+                      {LAYOUT_OPTIONS.map((opt) => {
+                        const selected = presentationPropsLayout === opt.id;
+                        return (
+                          <button
+                            key={opt.id}
+                            type="button"
+                            onClick={() => setPresentationPropsLayout(opt.id)}
+                            className={`h-6 cursor-pointer rounded-[4px] text-[10.5px] font-medium transition-colors ${
+                              selected
+                                ? 'bg-[#35353e] text-white shadow-xs'
+                                : 'text-[#8e8e98] hover:text-[#dcdce2]'
+                            }`}
+                          >
+                            {opt.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-1.5 flex items-center justify-between text-[10.5px]">
+                      <span className="text-[#a1a1aa]">Separación</span>
+                      <span className="font-semibold text-[#ececef] tabular-nums">
+                        {Math.round(presentationPropsSpacing * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={50}
+                      max={200}
+                      step={5}
+                      value={Math.round(presentationPropsSpacing * 100)}
+                      onChange={(e) =>
+                        setPresentationPropsSpacing(Number(e.target.value) / 100)
+                      }
+                      className="figma-slider w-full"
+                    />
+                    <p className="mt-1.5 text-[9.5px] leading-snug text-[#767680]">
+                      Cada objeto se posiciona automáticamente fuera de las dimensiones reales de tu packaging para evitar colisiones.
+                    </p>
+                  </div>
+                </section>
+              </div>
+            )}
+
+            {presentationPanelTab === 'lighting' && (
+              <div>
+                {/* 1. Time of Day / Lighting Preset */}
+                <section className="border-b border-[#34343c] p-3">
+                  <div className="mb-2 flex items-center justify-between">
+                    <h2 className="text-[11px] font-semibold text-[#ececef]">
+                      Hora del día / Iluminación
                     </h2>
                   </div>
 
@@ -446,16 +716,10 @@ export function PresentationPanel() {
                   </div>
                 </section>
 
-                {/* Section 3: Live Sun Angle, Light Intensity & Environment Shadows */}
-                <section className="space-y-3.5 p-3">
-                  <div className="flex items-center justify-between">
-                    <h2 className="text-[11px] font-semibold text-[#ececef]">
-                      Dirección y Atmósfera
-                    </h2>
-                  </div>
-
+                {/* 2. 360° Environment & Sun Sliders */}
+                <section className="space-y-3 border-b border-[#34343c] p-3">
                   <div>
-                    <div className="mb-1.5 flex items-center justify-between text-[10.5px]">
+                    <div className="mb-1 flex items-center justify-between text-[10.5px]">
                       <span className="text-[#a1a1aa]">Ángulo del sol</span>
                       <span className="font-semibold text-[#ececef] tabular-nums">
                         {Math.round(presentationSunAngle)}°
@@ -475,10 +739,70 @@ export function PresentationPanel() {
                   </div>
 
                   <div>
-                    <div className="mb-1.5 flex items-center justify-between text-[10.5px]">
+                    <div className="mb-1 flex items-center justify-between text-[10.5px]">
+                      <span className="text-[#a1a1aa]">Rotar entorno 360°</span>
+                      <span className="font-semibold text-[#ececef] tabular-nums">
+                        {Math.round(presentationEnvRotation)}°
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0}
+                      max={360}
+                      step={1}
+                      value={Math.round(presentationEnvRotation)}
+                      onChange={(e) =>
+                        setPresentationEnvRotation(Number(e.target.value))
+                      }
+                      className="figma-slider w-full"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="mb-1 flex items-center justify-between text-[10.5px]">
+                      <span className="text-[#a1a1aa]">Desenfoque Bokeh</span>
+                      <span className="font-semibold text-[#ececef] tabular-nums">
+                        {Math.round(presentationBokeh * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={5}
+                      max={85}
+                      step={1}
+                      value={Math.round(presentationBokeh * 100)}
+                      onChange={(e) =>
+                        setPresentationBokeh(Number(e.target.value) / 100)
+                      }
+                      className="figma-slider w-full"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="mb-1 flex items-center justify-between text-[10.5px]">
+                      <span className="text-[#a1a1aa]">Intensidad del fondo</span>
+                      <span className="font-semibold text-[#ececef] tabular-nums">
+                        {Math.round(presentationBgIntensity * 100)}%
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={30}
+                      max={180}
+                      step={5}
+                      value={Math.round(presentationBgIntensity * 100)}
+                      onChange={(e) =>
+                        setPresentationBgIntensity(Number(e.target.value) / 100)
+                      }
+                      className="figma-slider w-full"
+                    />
+                  </div>
+
+                  <div>
+                    <div className="mb-1 flex items-center justify-between text-[10.5px]">
                       <span className="text-[#a1a1aa]">Intensidad de luz</span>
                       <span className="font-semibold text-[#ececef] tabular-nums">
-                        {intensityPercent}%
+                        {Math.round(presentationLightIntensity * 100)}%
                       </span>
                     </div>
                     <input
@@ -486,9 +810,59 @@ export function PresentationPanel() {
                       min={40}
                       max={180}
                       step={5}
-                      value={intensityPercent}
+                      value={Math.round(presentationLightIntensity * 100)}
                       onChange={(e) =>
-                        setPresentationLightIntensity(Number(e.target.value) / 100)
+                        setPresentationLightIntensity(
+                          Number(e.target.value) / 100
+                        )
+                      }
+                      className="figma-slider w-full"
+                    />
+                  </div>
+                </section>
+
+                {/* 3. DSLR Camera Lens, Exposure & Gobo Shadows */}
+                <section className="space-y-3 p-3">
+                  <div>
+                    <div className="mb-1 flex items-center justify-between text-[10.5px]">
+                      <span className="text-[#a1a1aa]">Lente DSLR</span>
+                      <span className="font-semibold text-[#ececef] tabular-nums">
+                        {Math.round(presentationFocalLength)} mm
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={28}
+                      max={85}
+                      step={1}
+                      value={Math.round(presentationFocalLength)}
+                      onChange={(e) =>
+                        setPresentationFocalLength(Number(e.target.value))
+                      }
+                      className="figma-slider w-full"
+                    />
+                    <div className="mt-1 flex justify-between text-[9px] text-[#757580]">
+                      <span>28 mm</span>
+                      <span>50 mm</span>
+                      <span>85 mm</span>
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="mb-1 flex items-center justify-between text-[10.5px]">
+                      <span className="text-[#a1a1aa]">Exposición</span>
+                      <span className="font-semibold text-[#ececef] tabular-nums">
+                        {presentationExposure.toFixed(2)} EV
+                      </span>
+                    </div>
+                    <input
+                      type="range"
+                      min={60}
+                      max={150}
+                      step={2}
+                      value={Math.round(presentationExposure * 100)}
+                      onChange={(e) =>
+                        setPresentationExposure(Number(e.target.value) / 100)
                       }
                       className="figma-slider w-full"
                     />
@@ -515,7 +889,7 @@ export function PresentationPanel() {
                             : 'text-[#84848e]'
                         }`}
                       />
-                      <span>Sombras de entorno</span>
+                      <span>Sombras de hojas / ventana</span>
                     </span>
                     <span
                       className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full transition-colors ${
@@ -531,358 +905,7 @@ export function PresentationPanel() {
                       />
                     </span>
                   </button>
-                  <p className="text-[10px] leading-snug text-[#767680]">
-                    Proyecta sombras suaves de hojas, pérgola o ventanal según el escenario activo.
-                  </p>
                 </section>
-              </div>
-            ) : (
-              /* Tab 2: Escenario IA (Hybrid Credits + BYOK Google AI Studio) */
-              <div className="space-y-3 p-3">
-                {/* 1. Top Mode / Credits Status Chip */}
-                {hasOwnKey ? (
-                  <div className="flex items-start justify-between gap-2 rounded-lg border border-emerald-500/35 bg-emerald-500/12 px-2.5 py-2">
-                    <div className="flex min-w-0 items-start gap-1.5 text-[10.5px] leading-snug text-emerald-300">
-                      <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
-                      <div>
-                        <div className="font-semibold text-emerald-200">
-                          Usando tu API Key
-                        </div>
-                        <div className="text-[9.5px] text-emerald-300/85">
-                          Sin consumo de créditos
-                        </div>
-                      </div>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => setApiKeyOpen((v) => !v)}
-                      className="shrink-0 cursor-pointer text-[10px] font-semibold text-emerald-200 underline-offset-2 hover:underline"
-                    >
-                      Configurar
-                    </button>
-                  </div>
-                ) : authUser ? (
-                  <div
-                    className={`rounded-lg border px-2.5 py-2 ${
-                      isOutOfFreeCredits
-                        ? 'border-amber-500/40 bg-amber-500/10'
-                        : 'border-[#0d99ff]/35 bg-[#0d99ff]/10'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between gap-2">
-                      <span
-                        className={`inline-flex items-center gap-1.5 text-[11px] font-semibold tabular-nums ${
-                          isOutOfFreeCredits
-                            ? 'text-amber-200'
-                            : 'text-[#8ad0ff]'
-                        }`}
-                      >
-                        <Sparkles className="h-3.5 w-3.5" />
-                        <span>{aiCredits} / 3 créditos gratis</span>
-                      </span>
-                      {isOutOfFreeCredits && (
-                        <button
-                          type="button"
-                          onClick={openApiKeyConfig}
-                          className="cursor-pointer rounded bg-amber-500/20 px-1.5 py-0.5 text-[10px] font-semibold text-amber-200 hover:bg-amber-500/30"
-                        >
-                          Usar API Key
-                        </button>
-                      )}
-                    </div>
-                    {isOutOfFreeCredits && (
-                      <p className="mt-1 text-[10px] leading-snug text-amber-200/85">
-                        Agotaste tus créditos gratuitos. Conecta tu propia API Key de Google AI Studio abajo para generar ilimitado.
-                      </p>
-                    )}
-                  </div>
-                ) : (
-                  <div className="rounded-lg border border-[#363640] bg-[#1c1c21] p-2.5">
-                    <p className="mb-2 text-[10.5px] font-medium text-[#d4d4dc]">
-                      Elige cómo generar con IA:
-                    </p>
-                    <div className="flex flex-col gap-1.5">
-                      <button
-                        type="button"
-                        onClick={openAuthModal}
-                        className="flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md bg-[#0d99ff] text-[11px] font-semibold text-white transition-colors hover:bg-[#0088ee]"
-                      >
-                        <LogIn className="h-3.5 w-3.5" />
-                        <span>Iniciar sesión (3 créditos gratis)</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={openApiKeyConfig}
-                        className="flex h-7 w-full cursor-pointer items-center justify-center gap-1.5 rounded-md border border-[#3d3d46] bg-[#26262d] text-[11px] font-medium text-[#dcdce2] transition-colors hover:border-[#555562] hover:text-white"
-                      >
-                        <KeyRound className="h-3.5 w-3.5 text-[#38bdf8]" />
-                        <span>Usar mi propia API Key</span>
-                      </button>
-                    </div>
-                  </div>
-                )}
-
-                {/* 2. Curated AI Photoshoot Presets */}
-                <div>
-                  <div className="mb-2 flex items-center justify-between">
-                    <h2 className="text-[11px] font-semibold text-[#ececef]">
-                      Escenarios sugeridos
-                    </h2>
-                    <span className="text-[10px] text-[#7c7c86]">Gemini Image</span>
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    {AI_SCENE_PRESETS.map((preset) => {
-                      const selected =
-                        presentationAiPrompt.trim() === preset.prompt.trim();
-                      return (
-                        <button
-                          key={preset.id}
-                          type="button"
-                          onClick={() => setPresentationAiPrompt(preset.prompt)}
-                          className={`flex cursor-pointer items-center justify-between rounded-lg border px-2.5 py-2 text-left text-[11px] font-medium transition-colors ${
-                            selected
-                              ? 'border-[#0d99ff]/80 bg-[#0d99ff]/12 text-white'
-                              : 'border-[#35353d] bg-[#1e1e22] text-[#d4d4dc] hover:border-[#4b4b55] hover:text-white'
-                          }`}
-                        >
-                          <span className="truncate">{preset.label}</span>
-                          <Wand2
-                            className={`h-3 w-3 shrink-0 ${
-                              selected ? 'text-[#0d99ff]' : 'text-[#767682]'
-                            }`}
-                          />
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                {/* 3. Custom Editable Prompt */}
-                <div>
-                  <label
-                    htmlFor="presentation-ai-prompt"
-                    className="mb-1.5 block text-[11px] font-semibold text-[#ececef]"
-                  >
-                    Descripción del escenario
-                  </label>
-                  <textarea
-                    id="presentation-ai-prompt"
-                    rows={4}
-                    value={presentationAiPrompt}
-                    onChange={(e) => setPresentationAiPrompt(e.target.value)}
-                    placeholder="Describe dónde querés fotografiar tu packaging..."
-                    className="w-full resize-none rounded-lg border border-[#383842] bg-[#1a1a1e] p-2.5 text-[11px] leading-relaxed text-[#ececef] placeholder:text-[#6e6e78] outline-none focus:border-[#0d99ff]"
-                  />
-                </div>
-
-                {/* 4. Inherited Lighting + 3D Angle Indicator */}
-                <div className="rounded-lg border border-[#34343e] bg-[#1c1c20] px-2.5 py-2 text-[10.5px] text-[#a1a1aa]">
-                  <div className="flex items-center gap-1.5 font-medium text-[#d8d8e0]">
-                    <Sun className="h-3.5 w-3.5 text-[#0d99ff]" />
-                    <span>Heredará iluminación y ángulo actuales</span>
-                  </div>
-                  <p className="mt-1 text-[10px] text-[#848490]">
-                    Luz:{' '}
-                    <strong className="text-[#d4d4dc]">
-                      {LIGHTING_LABELS[presentationLighting]}
-                    </strong>{' '}
-                    · Sol {Math.round(presentationSunAngle)}° · Ángulo 3D actual
-                  </p>
-                </div>
-
-                {/* 5. Primary CTA: Generate AI Photoshoot */}
-                <button
-                  type="button"
-                  onClick={handleGenerate}
-                  disabled={isGenerating || !presentationAiPrompt.trim()}
-                  className="flex h-9 w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#0d99ff] text-[12px] font-semibold text-white shadow-sm transition-colors hover:bg-[#0088ee] disabled:cursor-not-allowed disabled:opacity-50"
-                >
-                  {isGenerating ? (
-                    <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                      <span>Renderizando con IA...</span>
-                    </>
-                  ) : (
-                    <>
-                      <Sparkles className="h-4 w-4" />
-                      <span>Generar foto con IA</span>
-                    </>
-                  )}
-                </button>
-
-                {/* Error Diagnostic Box */}
-                {aiError && (
-                  <div className="rounded-lg border border-red-500/35 bg-red-500/10 p-2.5 text-[10.5px] leading-snug text-red-200">
-                    <div className="flex items-start gap-1.5">
-                      <AlertCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-red-400" />
-                      <div className="min-w-0 flex-1">
-                        <p>{aiError}</p>
-                        {!hasOwnKey && (
-                          <button
-                            type="button"
-                            onClick={openApiKeyConfig}
-                            className="mt-1.5 cursor-pointer font-semibold text-[#7cc8ff] underline-offset-2 hover:underline"
-                          >
-                            Conectar mi API Key de Google AI Studio →
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )}
-
-                {/* Compact Session History inside Panel */}
-                {aiHistory.length > 0 && (
-                  <div className="rounded-lg border border-[#34343e] bg-[#1c1c21] p-2">
-                    <div className="mb-1.5 flex items-center justify-between text-[10px]">
-                      <span className="font-semibold text-[#c8c8d2]">
-                        Generadas en esta sesión ({aiHistory.length})
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          setAiViewMode(aiViewMode === 'ai' ? '3d' : 'ai')
-                        }
-                        className="cursor-pointer font-medium text-[#5cb8ff] hover:underline"
-                      >
-                        {aiViewMode === 'ai' ? 'Ver 3D' : 'Ver Foto IA'}
-                      </button>
-                    </div>
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {aiHistory.slice(0, 8).map((item) => {
-                        const isSelected =
-                          aiViewMode === 'ai' && item.id === activePhotoId;
-                        return (
-                          <button
-                            key={item.id}
-                            type="button"
-                            onClick={() => selectPhoto(item.id)}
-                            className={`aspect-square cursor-pointer overflow-hidden rounded-md border transition-all ${
-                              isSelected
-                                ? 'border-[#0d99ff] ring-1 ring-[#0d99ff]'
-                                : 'border-[#383842] opacity-80 hover:opacity-100'
-                            }`}
-                          >
-                            <img
-                              src={item.imageDataUrl}
-                              alt="Variante IA"
-                              className="h-full w-full object-cover"
-                            />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  </div>
-                )}
-
-                {/* 6. Compact BYOK Accordion: Mi API Key de Google AI Studio */}
-                <div className="rounded-lg border border-[#363640] bg-[#1c1c20]">
-                  <button
-                    type="button"
-                    onClick={() => setApiKeyOpen((v) => !v)}
-                    aria-expanded={apiKeyOpen}
-                    className="flex w-full cursor-pointer items-center justify-between px-2.5 py-2 text-left text-[11px] font-medium text-[#d4d4dc] transition-colors hover:text-white"
-                  >
-                    <span className="flex items-center gap-1.5">
-                      <KeyRound
-                        className={`h-3.5 w-3.5 ${
-                          hasOwnKey ? 'text-emerald-400' : 'text-[#8e8e98]'
-                        }`}
-                      />
-                      <span>Mi API Key de Google AI Studio</span>
-                    </span>
-                    <ChevronDown
-                      className={`h-3.5 w-3.5 text-[#848490] transition-transform duration-200 ${
-                        apiKeyOpen ? 'rotate-180' : ''
-                      }`}
-                    />
-                  </button>
-
-                  {apiKeyOpen && (
-                    <div className="space-y-2 border-t border-[#2e2e36] px-2.5 py-2.5">
-                      <div className="flex h-7 items-center gap-1 rounded-[5px] border border-[#3a3a44] bg-[#151518] px-2 focus-within:border-[#0d99ff]">
-                        <input
-                          ref={keyInputRef}
-                          type={showKey ? 'text' : 'password'}
-                          value={apiKeyDraft}
-                          onChange={(e) => setApiKeyDraft(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === 'Enter') handleSaveApiKey();
-                          }}
-                          placeholder="AIzaSy..."
-                          spellCheck={false}
-                          autoComplete="off"
-                          className="w-full min-w-0 bg-transparent text-[11px] text-[#ececef] placeholder:text-[#666670] outline-none"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowKey((v) => !v)}
-                          title={showKey ? 'Ocultar clave' : 'Mostrar clave'}
-                          className="cursor-pointer text-[#7a7a86] hover:text-white"
-                        >
-                          {showKey ? (
-                            <EyeOff className="h-3.5 w-3.5" />
-                          ) : (
-                            <Eye className="h-3.5 w-3.5" />
-                          )}
-                        </button>
-                      </div>
-
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          type="button"
-                          onClick={handleSaveApiKey}
-                          disabled={!apiKeyDraft.trim()}
-                          className={`flex h-7 flex-1 cursor-pointer items-center justify-center gap-1 rounded-md text-[10.5px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-45 ${
-                            keySavedFeedback
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-[#0d99ff] text-white hover:bg-[#0088ee]'
-                          }`}
-                        >
-                          {keySavedFeedback ? (
-                            <>
-                              <Check className="h-3 w-3" />
-                              <span>Guardada</span>
-                            </>
-                          ) : (
-                            <span>Guardar clave</span>
-                          )}
-                        </button>
-
-                        {hasOwnKey && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              clearUserApiKey();
-                              setApiKeyDraft('');
-                            }}
-                            title="Quitar API Key"
-                            className="flex h-7 cursor-pointer items-center gap-1 rounded-md border border-[#3c3c46] bg-[#25252c] px-2 text-[10.5px] font-medium text-[#b5b5be] transition-colors hover:border-red-500/40 hover:bg-red-500/15 hover:text-red-300"
-                          >
-                            <Trash2 className="h-3 w-3" />
-                            <span>Quitar</span>
-                          </button>
-                        )}
-                      </div>
-
-                      <a
-                        href="https://aistudio.google.com/apikey"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-[10.5px] font-medium text-[#5cb8ff] hover:underline"
-                      >
-                        <span>Obtener clave en Google AI Studio</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </a>
-
-                      <p className="text-[9.5px] leading-relaxed text-[#787882]">
-                        Se guarda únicamente en tu navegador; nunca se envía ni
-                        almacena en nuestra base de datos.
-                      </p>
-                    </div>
-                  )}
-                </div>
               </div>
             )}
           </div>
