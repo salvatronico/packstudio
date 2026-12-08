@@ -411,6 +411,8 @@ function CoffeeSleeveMesh({
   );
   const scratchBoxRef = useRef(new THREE.Box3());
   const scratchVecRef = useRef(new THREE.Vector3());
+  const scratchInvParentRef = useRef(new THREE.Matrix4());
+  const scratchRelMatRef = useRef(new THREE.Matrix4());
 
   useFrame(() => {
     const p = foldRef.current;
@@ -584,28 +586,42 @@ function CoffeeSleeveMesh({
       flipRootRef.current.rotation.z = smoothstep(0.05, 0.9, p) * Math.PI;
     }
 
-    // Exact world-space grounding (minY = 0) & horizontal centering
+    // Exact parent-local grounding (minY = 0) & horizontal centering
     const wrapper = positionWrapperRef.current;
     const flip = flipRootRef.current;
     if (!wrapper || !flip) return;
 
     wrapper.position.set(0, 0, 0);
-    wrapper.updateMatrixWorld(true);
+    const invParent = scratchInvParentRef.current;
+    if (wrapper.parent) {
+      wrapper.parent.updateMatrixWorld(true);
+      if (Math.abs(wrapper.parent.matrixWorld.determinant()) > 1e-10) {
+        invParent.copy(wrapper.parent.matrixWorld).invert();
+      } else {
+        invParent.identity();
+      }
+    } else {
+      wrapper.updateMatrixWorld(true);
+      invParent.identity();
+    }
 
     const bbox = scratchBoxRef.current;
     const vec = scratchVecRef.current;
     bbox.makeEmpty();
-    const matW = flip.matrixWorld;
+    const relMat = scratchRelMatRef.current.multiplyMatrices(
+      invParent,
+      flip.matrixWorld
+    );
 
     for (let i = 0; i <= TOTAL_SEGS; i++) {
       const e = cache[i];
-      vec.copy(e.botExt).applyMatrix4(matW);
+      vec.copy(e.botExt).applyMatrix4(relMat);
       bbox.expandByPoint(vec);
-      vec.copy(e.topExt).applyMatrix4(matW);
+      vec.copy(e.topExt).applyMatrix4(relMat);
       bbox.expandByPoint(vec);
-      vec.copy(e.botInt).applyMatrix4(matW);
+      vec.copy(e.botInt).applyMatrix4(relMat);
       bbox.expandByPoint(vec);
-      vec.copy(e.topInt).applyMatrix4(matW);
+      vec.copy(e.topInt).applyMatrix4(relMat);
       bbox.expandByPoint(vec);
     }
 

@@ -17,6 +17,8 @@ export type InkMode = 'opaque' | 'direct';
 export type ViewMode = '3d' | 'dieline';
 export type LeftPanelTab = 'presets' | 'create';
 export type CameraPreset = 'iso' | 'front' | 'back' | 'side' | 'top';
+export type AppScreen = 'home' | 'transitioning' | 'studio';
+export type TransitionDirection = 'to-studio' | 'to-home';
 
 export interface UploadedTexture {
   url: string;
@@ -309,6 +311,7 @@ function easeInOutCubic(t: number): number {
 }
 
 let activeFoldRafId: number | null = null;
+let activeScreenTimerId: number | null = null;
 
 function cancelActiveFoldAnimation() {
   if (activeFoldRafId !== null) {
@@ -317,7 +320,16 @@ function cancelActiveFoldAnimation() {
   }
 }
 
+function cancelActiveScreenTimer() {
+  if (activeScreenTimerId !== null) {
+    window.clearTimeout(activeScreenTimerId);
+    activeScreenTimerId = null;
+  }
+}
+
 interface PackagingState {
+  appScreen: AppScreen;
+  transitionDirection: TransitionDirection;
   formatId: PackagingFormatId;
   dimensions: PackagingDimensions;
   activePresetId: string | null;
@@ -339,6 +351,8 @@ interface PackagingState {
   cameraRequest: { preset: CameraPreset; nonce: number } | null;
 
   // Actions
+  enterStudio: () => void;
+  returnToHome: () => void;
   setFormat: (formatId: PackagingFormatId) => void;
   setDimension: (key: keyof PackagingDimensions, value: number) => void;
   setDimensions: (dims: Partial<PackagingDimensions>, autoFrame?: boolean) => void;
@@ -368,6 +382,8 @@ interface PackagingState {
 const initialPreset = PACKAGING_PRESETS[0];
 
 export const usePackagingStore = create<PackagingState>((set, get) => ({
+  appScreen: 'home',
+  transitionDirection: 'to-studio',
   formatId: initialPreset.formatId,
   dimensions: { ...initialPreset.dimensions },
   activePresetId: initialPreset.id,
@@ -386,6 +402,50 @@ export const usePackagingStore = create<PackagingState>((set, get) => ({
   showFloorGrid: false,
   showDimensionGuides: true,
   cameraRequest: null,
+
+  enterStudio: () => {
+    const state = get();
+    if (state.appScreen === 'studio') return;
+    if (
+      state.appScreen === 'transitioning' &&
+      state.transitionDirection === 'to-studio'
+    ) {
+      return;
+    }
+    cancelActiveScreenTimer();
+    set((s) => ({
+      appScreen: 'transitioning',
+      transitionDirection: 'to-studio',
+      cameraRequest: {
+        preset: s.viewMode === 'dieline' ? 'top' : 'iso',
+        nonce: (s.cameraRequest?.nonce ?? 0) + 1,
+      },
+    }));
+    activeScreenTimerId = window.setTimeout(() => {
+      activeScreenTimerId = null;
+      set({ appScreen: 'studio' });
+    }, 800);
+  },
+
+  returnToHome: () => {
+    const state = get();
+    if (state.appScreen === 'home') return;
+    if (
+      state.appScreen === 'transitioning' &&
+      state.transitionDirection === 'to-home'
+    ) {
+      return;
+    }
+    cancelActiveScreenTimer();
+    set({
+      appScreen: 'transitioning',
+      transitionDirection: 'to-home',
+    });
+    activeScreenTimerId = window.setTimeout(() => {
+      activeScreenTimerId = null;
+      set({ appScreen: 'home' });
+    }, 620);
+  },
 
   setFormat: (formatId) => {
     const fmt = getPackagingFormat(formatId);

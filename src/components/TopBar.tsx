@@ -29,6 +29,7 @@ export function TopBar() {
   const viewMode = usePackagingStore((s) => s.viewMode);
   const foldProgress = usePackagingStore((s) => s.foldProgress);
   const uploadedTexture = usePackagingStore((s) => s.uploadedTexture);
+  const returnToHome = usePackagingStore((s) => s.returnToHome);
   const animateToViewMode = usePackagingStore((s) => s.animateToViewMode);
   const setFoldProgress = usePackagingStore((s) => s.setFoldProgress);
   const setUploadedTexture = usePackagingStore((s) => s.setUploadedTexture);
@@ -105,20 +106,25 @@ export function TopBar() {
 
   return (
     <header className="relative z-40 flex h-12 w-full shrink-0 items-center justify-between border-b border-[#383838] bg-[#252525] px-3">
-      {/* Left: Brand Identity */}
-      <div className="flex shrink-0 items-center gap-2">
-        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#0d99ff]/15 border border-[#0d99ff]/30 text-[#0d99ff]">
+      {/* Left: Brand Identity (click to return smoothly to Home without losing project state) */}
+      <button
+        type="button"
+        onClick={returnToHome}
+        title="Volver a la pantalla de inicio"
+        className="group flex shrink-0 cursor-pointer items-center gap-2 rounded-md py-1 pr-1.5 text-left transition-opacity hover:opacity-90"
+      >
+        <div className="flex h-7 w-7 items-center justify-center rounded-md bg-[#0d99ff]/15 border border-[#0d99ff]/30 text-[#0d99ff] transition-colors group-hover:border-[#0d99ff]/60 group-hover:bg-[#0d99ff]/25">
           <Box className="h-4 w-4 stroke-[2]" />
         </div>
         <div className="flex items-baseline gap-2">
-          <span className="text-[13px] font-semibold tracking-tight text-[#ececec]">
+          <span className="text-[13px] font-semibold tracking-tight text-[#ececec] group-hover:text-white">
             PackStudio
           </span>
           <span className="hidden xl:inline-block rounded bg-[#1e1e1e] border border-[#383838] px-1.5 py-0.5 text-[10px] font-medium text-[#8a8a8a]">
             Beta
           </span>
         </div>
-      </div>
+      </button>
 
       {/* Center: Segmented View Control + Subtle Fold Slider */}
       <div className="flex shrink-0 items-center gap-2.5">

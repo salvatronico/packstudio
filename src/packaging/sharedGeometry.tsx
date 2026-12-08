@@ -375,9 +375,13 @@ export function disposeAllPanelGeometries(
   });
 }
 
+const _scratchInvParentMat = new THREE.Matrix4();
+const _scratchRelMat = new THREE.Matrix4();
+
 /**
- * Shared dynamic grounding (minY = 0) & horizontal centering (centerX = 0, centerZ = 0)
- * computed across exact panel contour vertices with zero per-frame allocations.
+ * Grounds and horizontally centers an articulated packaging assembly inside its
+ * parent's local coordinate system (so multi-instance placements such as the Home
+ * gallery keep their own position/rotation/scale intact) with zero per-frame allocations.
  */
 export function groundAndCenterAssembly(
   wrapper: THREE.Group,
@@ -388,7 +392,17 @@ export function groundAndCenterAssembly(
   scratchVec: THREE.Vector3
 ) {
   wrapper.position.set(0, 0, 0);
-  wrapper.updateMatrixWorld(true);
+  if (wrapper.parent) {
+    wrapper.parent.updateMatrixWorld(true);
+    if (Math.abs(wrapper.parent.matrixWorld.determinant()) > 1e-10) {
+      _scratchInvParentMat.copy(wrapper.parent.matrixWorld).invert();
+    } else {
+      _scratchInvParentMat.identity();
+    }
+  } else {
+    wrapper.updateMatrixWorld(true);
+    _scratchInvParentMat.identity();
+  }
 
   scratchBox.makeEmpty();
   const halfT = thicknessUnits * 0.5;
@@ -398,17 +412,17 @@ export function groundAndCenterAssembly(
     const mesh = meshMap[panel.id];
     if (!mesh) continue;
     const contour = panel.contourLocal;
-    const matWorld = mesh.matrixWorld;
+    _scratchRelMat.multiplyMatrices(_scratchInvParentMat, mesh.matrixWorld);
 
     for (let i = 0; i < contour.length; i++) {
       const pt = contour[i];
       const px = pt.x * MM_TO_UNITS;
       const pz = pt.y * MM_TO_UNITS;
 
-      scratchVec.set(px, halfT, pz).applyMatrix4(matWorld);
+      scratchVec.set(px, halfT, pz).applyMatrix4(_scratchRelMat);
       scratchBox.expandByPoint(scratchVec);
 
-      scratchVec.set(px, -halfT, pz).applyMatrix4(matWorld);
+      scratchVec.set(px, -halfT, pz).applyMatrix4(_scratchRelMat);
       scratchBox.expandByPoint(scratchVec);
     }
   }
