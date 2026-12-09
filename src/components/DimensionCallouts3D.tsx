@@ -207,7 +207,7 @@ export function DimensionCallouts3D({ isLightBg }: DimensionCallouts3DProps) {
         <div
           className={`pointer-events-none select-none whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-medium tracking-tight tabular-nums backdrop-blur-sm ${badgeClass}`}
         >
-          <span className="mr-1 font-semibold text-[#0d99ff]">W</span>
+          <span className={`mr-1 font-semibold ${isLightBg ? 'text-[#00229E]' : 'text-[#7c9bff]'}`}>W</span>
           {dimensions.width} mm
         </div>
       </Html>
@@ -251,7 +251,7 @@ export function DimensionCallouts3D({ isLightBg }: DimensionCallouts3DProps) {
         <div
           className={`pointer-events-none select-none whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-medium tracking-tight tabular-nums backdrop-blur-sm ${badgeClass}`}
         >
-          <span className="mr-1 font-semibold text-[#0d99ff]">D</span>
+          <span className={`mr-1 font-semibold ${isLightBg ? 'text-[#00229E]' : 'text-[#7c9bff]'}`}>D</span>
           {dimensions.depth} mm
         </div>
       </Html>
@@ -295,7 +295,7 @@ export function DimensionCallouts3D({ isLightBg }: DimensionCallouts3DProps) {
         <div
           className={`pointer-events-none select-none whitespace-nowrap rounded-full px-1.5 py-0.5 text-[10px] font-medium tracking-tight tabular-nums backdrop-blur-sm ${badgeClass}`}
         >
-          <span className="mr-1 font-semibold text-[#0d99ff]">H</span>
+          <span className={`mr-1 font-semibold ${isLightBg ? 'text-[#00229E]' : 'text-[#7c9bff]'}`}>H</span>
           {hLabel}
         </div>
       </Html>

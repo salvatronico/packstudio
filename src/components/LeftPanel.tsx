@@ -39,7 +39,7 @@ const FILTER_PILLS: FilterPill[] = [
 ];
 
 /**
- * Crisp minimalist Figma-style vector silhouettes for all 8 registered packaging formats.
+ * Crisp minimalist Figma-style vector silhouettes for all 12 registered packaging formats.
  */
 function FormatSilhouetteIcon({
   formatId,
@@ -50,10 +50,10 @@ function FormatSilhouetteIcon({
   active: boolean;
   size?: 'sm' | 'md';
 }) {
-  const stroke = active ? '#f4f4f5' : '#8e8e9a';
+  const stroke = active ? 'var(--ui-brand-ink)' : 'var(--ui-text-muted)';
   const fillTop = active
-    ? 'rgba(255, 255, 255, 0.14)'
-    : 'rgba(255, 255, 255, 0.04)';
+    ? 'var(--ui-brand-tint)'
+    : 'rgba(148, 163, 184, 0.08)';
   const cls = size === 'sm' ? 'h-6 w-6 shrink-0' : 'h-8 w-8 shrink-0';
 
   if (formatId === 'mailer-box') {
@@ -71,7 +71,7 @@ function FormatSilhouetteIcon({
     return (
       <svg viewBox="0 0 36 36" className={cls} fill="none">
         <polygon points="18,10 31,15.5 18,21 5,15.5" fill={fillTop} stroke={stroke} strokeWidth="1.2" strokeLinejoin="round" />
-        <polygon points="5,15.5 18,21 18,26.5 5,21" fill={active ? 'rgba(13, 153, 255, 0.07)' : 'rgba(0,0,0,0.28)'} stroke={stroke} strokeWidth="1.2" strokeLinejoin="round" />
+        <polygon points="5,15.5 18,21 18,26.5 5,21" fill={active ? 'var(--ui-brand-tint)' : 'rgba(148, 163, 184, 0.12)'} stroke={stroke} strokeWidth="1.2" strokeLinejoin="round" />
         <polygon points="31,15.5 18,21 18,26.5 31,21" stroke={stroke} strokeWidth="1.2" strokeLinejoin="round" />
       </svg>
     );

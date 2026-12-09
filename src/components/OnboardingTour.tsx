@@ -279,10 +279,10 @@ export function OnboardingTour() {
         />
       </svg>
 
-      {/* Luminous Accent Halo Around Highlighted Element */}
+      {/* Luminous Brand Accent Halo Around Highlighted Element */}
       {spotlight && (
         <div
-          className="pointer-events-none fixed rounded-[10px] ring-2 ring-[#0d99ff] shadow-[0_0_0_5px_rgba(13,153,255,0.22)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="pointer-events-none fixed rounded-[10px] ring-2 ring-[var(--ui-brand-ink)] shadow-[0_0_0_5px_rgba(0,34,158,0.24)] transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
           style={{
             left: spotlight.left,
             top: spotlight.top,
@@ -294,12 +294,12 @@ export function OnboardingTour() {
 
       {/* Floating Minimalist Figma-Style Tour Card */}
       <div
-        className="pointer-events-auto fixed w-[312px] rounded-xl border border-[#3f3f46] bg-[#222226]/98 p-4 text-[#ececec] shadow-[0_20px_50px_rgba(0,0,0,0.55)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="pointer-events-auto fixed w-[312px] rounded-xl border border-[var(--ui-border)] bg-[var(--ui-popover)] p-4 text-[var(--ui-text)] shadow-[0_20px_50px_rgba(0,0,0,0.45)] backdrop-blur-md transition-all duration-300 ease-[cubic-bezier(0.22,1,0.36,1)]"
         style={cardStyle}
       >
         {/* Header: Step Counter + Close */}
         <div className="mb-2.5 flex items-center justify-between">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0d99ff]/15 border border-[#0d99ff]/30 px-2 py-0.5 text-[10px] font-semibold text-[#5cb8ff] tabular-nums">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-[var(--ui-brand-border)] bg-[var(--ui-brand-tint)] px-2 py-0.5 text-[10px] font-semibold text-[var(--ui-brand-ink)] tabular-nums">
             <Sparkles className="h-3 w-3" />
             <span>
               {onboardingStep + 1} de {TOUR_STEPS.length}
@@ -311,17 +311,17 @@ export function OnboardingTour() {
             onClick={completeOnboarding}
             title="Cerrar tutorial"
             aria-label="Cerrar tutorial"
-            className="flex h-6 w-6 items-center justify-center rounded-md text-[#8a8a94] transition-colors hover:bg-[#323238] hover:text-white"
+            className="flex h-6 w-6 cursor-pointer items-center justify-center rounded-md text-[var(--ui-text-muted)] transition-colors hover:bg-[var(--ui-surface)] hover:text-[var(--ui-text)]"
           >
             <X className="h-3.5 w-3.5" />
           </button>
         </div>
 
         {/* Title & Copy */}
-        <h3 className="text-[13px] font-semibold tracking-tight text-white">
+        <h3 className="text-[13px] font-semibold tracking-tight text-[var(--ui-text)]">
           {step.title}
         </h3>
-        <p className="mt-1.5 text-[11.5px] leading-relaxed text-[#b8b8c2]">
+        <p className="mt-1.5 text-[11.5px] leading-relaxed text-[var(--ui-text-secondary)]">
           {step.description}
         </p>
 
@@ -332,21 +332,21 @@ export function OnboardingTour() {
               key={s.id}
               className={`h-1 rounded-full transition-all duration-300 ${
                 idx === onboardingStep
-                  ? 'w-5 bg-[#0d99ff]'
+                  ? 'w-5 bg-[var(--ui-brand-ink)]'
                   : idx < onboardingStep
-                    ? 'w-2 bg-[#0d99ff]/45'
-                    : 'w-2 bg-[#3d3d44]'
+                    ? 'w-2 bg-[var(--ui-brand-border)]'
+                    : 'w-2 bg-[var(--ui-border-strong)]'
               }`}
             />
           ))}
         </div>
 
         {/* Actions: Omitir tutorial | Anterior | Siguiente / Finalizar */}
-        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[#323238] pt-3">
+        <div className="mt-4 flex items-center justify-between gap-2 border-t border-[var(--ui-border)] pt-3">
           <button
             type="button"
             onClick={completeOnboarding}
-            className="text-[11px] font-medium text-[#8a8a94] transition-colors hover:text-[#e4e4e7]"
+            className="cursor-pointer text-[11px] font-medium text-[var(--ui-text-muted)] transition-colors hover:text-[var(--ui-text)]"
           >
             Omitir tutorial
           </button>
@@ -356,7 +356,7 @@ export function OnboardingTour() {
               <button
                 type="button"
                 onClick={() => setOnboardingStep(onboardingStep - 1)}
-                className="flex h-7 items-center gap-0.5 rounded-md border border-[#3d3d44] bg-[#2a2a2f] px-2 text-[11px] font-medium text-[#dcdce0] transition-colors hover:bg-[#34343b] hover:text-white"
+                className="flex h-7 cursor-pointer items-center gap-0.5 rounded-md border border-[var(--ui-border)] bg-[var(--ui-surface)] px-2 text-[11px] font-medium text-[var(--ui-text)] transition-colors hover:bg-[var(--ui-surface-hover)]"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 <span>Anterior</span>
@@ -372,7 +372,7 @@ export function OnboardingTour() {
                   setOnboardingStep(onboardingStep + 1);
                 }
               }}
-              className="flex h-7 items-center gap-1 rounded-md bg-[#0d99ff] px-3 text-[11px] font-semibold text-white transition-colors hover:bg-[#0088ee]"
+              className="flex h-7 cursor-pointer items-center gap-1 rounded-md bg-[#00229E] px-3 text-[11px] font-semibold text-white transition-colors hover:bg-[#1236B8]"
             >
               <span>{isLast ? 'Finalizar' : 'Siguiente'}</span>
               {!isLast && <ChevronRight className="h-3.5 w-3.5" />}
